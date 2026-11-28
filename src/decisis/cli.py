@@ -95,10 +95,13 @@ def limit_flags(parser: argparse.ArgumentParser) -> None:
                         help=f"refuse a graph with more edges (default {sb.MAX_EDGES} or DECISIS_MAX_EDGES, at most {sb.CEILING_EDGES})")
     parser.add_argument("--query-timeout", type=bounded(1, sb.CEILING_SECONDS), metavar="SECONDS",
                         help=f"stop a query that runs longer (default {sb.QUERY_SECONDS} or DECISIS_QUERY_TIMEOUT, at most {sb.CEILING_SECONDS})")
+    parser.add_argument("--max-memory", type=bounded(1, sb.CEILING_MEMORY), metavar="GIB",
+                        help=f"stop a query whose process needs more memory, in GiB (default {sb.MAX_MEMORY} or DECISIS_MAX_MEMORY, "
+                             f"at most {sb.CEILING_MEMORY}; Linux only)")
 
 
 def limits(a: argparse.Namespace) -> sb.Limits:
-    return sb.Limits.resolve(a.max_nodes, a.max_edges, a.query_timeout)
+    return sb.Limits.resolve(a.max_nodes, a.max_edges, a.query_timeout, max_memory=a.max_memory)
 
 
 def main(argv: list[str] | None = None) -> int:

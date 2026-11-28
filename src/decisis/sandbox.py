@@ -39,6 +39,9 @@ QUERY_SECONDS = 60
 CEILING_NODES = 1_000_000
 CEILING_EDGES = 5_000_000
 CEILING_SECONDS = 3600
+MAX_MEMORY = 4
+CEILING_MEMORY = 64
+GIB = 2**30
 
 
 @dataclass(frozen=True)
@@ -60,6 +63,10 @@ class QueryTimeout(LimitExceeded):
     pass
 
 
+class MemoryLimit(LimitExceeded):
+    pass
+
+
 class NotReadOnly(ValueError):
     pass
 
@@ -69,13 +76,15 @@ class Limits:
     max_nodes: int = MAX_NODES
     max_edges: int = MAX_EDGES
     query_seconds: float = QUERY_SECONDS
+    max_memory: int = MAX_MEMORY
 
     @classmethod
     def resolve(cls, max_nodes: int | None = None, max_edges: int | None = None, query_seconds: int | None = None,
-                env: Mapping[str, str] = os.environ) -> Limits:
+                env: Mapping[str, str] = os.environ, max_memory: int | None = None) -> Limits:
         return cls(_pick(max_nodes, env, "DECISIS_MAX_NODES", MAX_NODES, CEILING_NODES),
                    _pick(max_edges, env, "DECISIS_MAX_EDGES", MAX_EDGES, CEILING_EDGES),
-                   _pick(query_seconds, env, "DECISIS_QUERY_TIMEOUT", QUERY_SECONDS, CEILING_SECONDS))
+                   _pick(query_seconds, env, "DECISIS_QUERY_TIMEOUT", QUERY_SECONDS, CEILING_SECONDS),
+                   _pick(max_memory, env, "DECISIS_MAX_MEMORY", MAX_MEMORY, CEILING_MEMORY))
 
 
 def _pick(value: int | None, env: Mapping[str, str], name: str, default: int, ceiling: int) -> int:
@@ -198,7 +207,7 @@ class Sandbox:
             raise RuntimeError("a sandbox is loaded once; build a new one for a new task")
         check_size(graph, self.limits)
         check_ids(graph)
-        _warm()
+        _warm(self.limits.max_memory)
         con = relate.connect(str(self.path))
         overwritten: list[str] = []
         try:
@@ -239,7 +248,7 @@ class Sandbox:
     def query(self, cypher: str, params: dict | None = None) -> list[dict]:
         if not self.loaded:
             raise RuntimeError("load the sandbox before querying it")
-        reply = _ask((str(self.path), cypher, params or {}), self.limits.query_seconds)
+        reply = _ask((str(self.path), cypher, params or {}), self.limits)
         if reply[0] == "error":
             _reraise(*reply[1:])
         return reply[1]
@@ -256,7 +265,7 @@ class Sandbox:
     def page(self, cypher: str, params: dict | None, max_rows: int, max_bytes: int, profile: bool = False) -> dict:
         if not self.loaded:
             raise RuntimeError("load the sandbox before querying it")
-        reply = _ask((str(self.path), cypher, params or {}, (max_rows, max_bytes, profile)), self.limits.query_seconds)
+        reply = _ask((str(self.path), cypher, params or {}, (max_rows, max_bytes, profile)), self.limits)
         if reply[0] == "error":
             _reraise(*reply[1:])
         columns, rows, total, prof = reply[1:]
@@ -285,8 +294,8 @@ class Sandbox:
 def query_store(store: Path, cypher: str, params: dict | None, max_rows: int, max_bytes: int,
                 limits: Limits | None = None, profile: bool = False) -> dict:
     lim = limits or Limits.resolve()
-    _warm()
-    reply = _ask((str(store), cypher, params or {}, (max_rows, max_bytes, profile)), lim.query_seconds)
+    _warm(lim.max_memory)
+    reply = _ask((str(store), cypher, params or {}, (max_rows, max_bytes, profile)), lim)
     if reply[0] == "error":
         _reraise(*reply[1:])
     columns, rows, total, prof = reply[1:]
@@ -329,10 +338,10 @@ STORE_SUFFIX = ".rl"
 
 
 def store_size(store: Path, limits: Limits) -> None:
-    _warm()
+    _warm(limits.max_memory)
     counts = []
     for cypher in ("MATCH (n) RETURN count(n) AS c", "MATCH ()-[r]->() RETURN count(r) AS c"):
-        reply = _ask((str(store), cypher, {}), limits.query_seconds)
+        reply = _ask((str(store), cypher, {}), limits)
         if reply[0] == "error":
             _reraise(*reply[1:])
         counts.append(dict(reply[1][0])["c"] if reply[1] else 0)
@@ -355,28 +364,34 @@ _shared: list = []
 _lock = threading.Lock()
 
 
-def _warm() -> None:
+def _warm(memory: int = MAX_MEMORY) -> None:
     if _lock.acquire(blocking=False):
         try:
             if not _shared:
-                _shared.append(_Worker())
+                _shared.append(_Worker(memory))
         finally:
             _lock.release()
 
 
-def _ask(job: tuple, seconds: float) -> tuple:
+def _ask(job: tuple, limits: Limits) -> tuple:
     with _lock:
         worker = _shared.pop() if _shared else None
-        if worker is None or worker.proc.poll() is not None:
-            worker = _Worker()
+        if worker is not None and (worker.proc.poll() is not None or worker.memory != limits.max_memory):
+            worker.stop()
+            worker = None
+        if worker is None:
+            worker = _Worker(limits.max_memory)
         try:
-            reply = worker.ask(job, seconds)
+            reply = worker.ask(job, limits.query_seconds)
         except BaseException:
             worker.proc.kill()
             worker.stop()
             raise
         _shared.append(worker)
         return reply
+
+
+OUT_OF_MEMORY = frozenset({-signal.SIGABRT, -signal.SIGKILL, -signal.SIGSEGV, -getattr(signal, "SIGBUS", signal.SIGSEGV)})
 
 
 def _stop_shared() -> None:
@@ -386,7 +401,24 @@ def _stop_shared() -> None:
 
 atexit.register(_stop_shared)
 
-BOOT = "import pickle, sys; sys.path[:] = pickle.load(sys.stdin.buffer); from decisis.sandbox import _serve; _serve()"
+BOOT = ("import pickle, sys; sys.path[:] = pickle.load(sys.stdin.buffer); from decisis.sandbox import _cap, _serve; "
+        "_cap(pickle.load(sys.stdin.buffer)); _serve()")
+
+
+def _cap(memory: int) -> None:
+    try:
+        import resource
+    except ImportError:
+        return
+    for which, value in (("RLIMIT_CORE", 0), ("RLIMIT_AS", memory * GIB)):
+        kind = getattr(resource, which, None)
+        if kind is None:
+            continue
+        try:
+            hard = resource.getrlimit(kind)[1]
+            resource.setrlimit(kind, (value if hard == resource.RLIM_INFINITY else min(value, hard), hard))
+        except (OSError, ValueError):
+            pass
 
 
 def _worker_path() -> list[str]:
@@ -395,9 +427,11 @@ def _worker_path() -> list[str]:
 
 
 class _Worker:
-    def __init__(self):
+    def __init__(self, memory: int = MAX_MEMORY):
+        self.memory = memory
         self.proc = subprocess.Popen([sys.executable, "-I", "-c", BOOT], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         self._send(_worker_path())
+        self._send(memory)
 
     def _send(self, obj) -> None:
         pickle.dump(obj, self.proc.stdin)
@@ -427,6 +461,9 @@ class _Worker:
                                f"or DECISIS_QUERY_TIMEOUT, at most {CEILING_SECONDS} s")
         if not box:
             self.stop()
+            if self.proc.returncode in OUT_OF_MEMORY:
+                raise MemoryLimit(f"the query process stopped at the memory limit of {self.memory} GiB; narrow the query, or raise "
+                                  f"the limit with --max-memory or DECISIS_MAX_MEMORY, at most {CEILING_MEMORY} GiB")
             raise RuntimeError("the query process ended without an answer")
         return box[0]
 
