@@ -217,17 +217,21 @@ class Sandbox:
                 rows = [{"id": n["id"], "title": n.get("title") or "", "domain": n.get("domain") or "",
                          "props": {k: v for k, v in _flat(n.get("props")).items() if k not in RESERVED_PROPS}}
                         for n in graph.nodes if n["kind"] == kind]
-                for r in con.execute(f"UNWIND $rows AS r CREATE (n:{_label(kind)} {{id: r.id, title: r.title, domain: r.domain}}) SET n += r.props "
-                                     "RETURN r.id AS want, n.id AS id, id(n) AS nid", {"rows": rows}).fetchall():
-                    if r["id"] != r["want"]:
-                        overwritten.append(str(r["want"]))
-                    if isinstance(r["id"], str):
-                        made.setdefault(r["id"], []).append(r["nid"])
+                for batch in _batches(rows):
+                    for r in con.execute(f"UNWIND $rows AS r CREATE (n:{_label(kind)} {{id: r.id, title: r.title, domain: r.domain}}) "
+                                         "SET n += r.props RETURN r.id AS want, n.id AS id, id(n) AS nid", {"rows": batch}).fetchall():
+                        if r["id"] != r["want"]:
+                            overwritten.append(str(r["want"]))
+                        if isinstance(r["id"], str):
+                            made.setdefault(r["id"], []).append(r["nid"])
+                    con.commit()
             seek = {i: n[0] for i, n in made.items() if len(n) == 1}
             for rel in sorted({e["type"] for e in graph.edges}):
                 for by_id, rows in _runs([e for e in graph.edges if e["type"] == rel], seek):
                     match = "MATCH (a) WHERE id(a) = r.s MATCH (b) WHERE id(b) = r.t" if by_id else "MATCH (a {id: r.s}), (b {id: r.t})"
-                    con.execute(f"UNWIND $rows AS r {match} CREATE (a)-[:{_label(rel)} {{evidence: r.evidence}}]->(b)", {"rows": rows})
+                    for batch in _batches(rows):
+                        con.execute(f"UNWIND $rows AS r {match} CREATE (a)-[:{_label(rel)} {{evidence: r.evidence}}]->(b)", {"rows": batch})
+                        con.commit()
             con.commit()
             con.autocommit = True
             nodes = con.execute("MATCH (n) RETURN count(n) AS c").single()
@@ -694,6 +698,24 @@ def _label(name: str) -> str:
     if not clean or not clean[0].isalpha():
         raise ValueError(f"not a usable label: {name!r}")
     return clean[0].upper() + clean[1:]
+
+
+BATCH_BYTES = 8 * 2**20
+
+
+def _batches(rows: list[dict], limit: int | None = None) -> Iterator[list[dict]]:
+    cap = BATCH_BYTES if limit is None else limit
+    batch: list[dict] = []
+    size = 0
+    for row in rows:
+        n = len(json.dumps(row, ensure_ascii=False, default=str).encode("utf-8", "surrogatepass"))
+        if batch and size + n > cap:
+            yield batch
+            batch, size = [], 0
+        batch.append(row)
+        size += n
+    if batch:
+        yield batch
 
 
 def _runs(edges: list[dict], seek: dict[str, int]) -> list[tuple[bool, list[dict]]]:
