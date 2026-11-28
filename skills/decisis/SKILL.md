@@ -126,8 +126,9 @@ On the command line the same query is
    workflows and `.terraform.lock.hcl`, and tells the format from the file. Files next to it are read only
    under the repository root (`--root DIR` sets it). `--format mermaid` or `--format html` gives a view for a
    person; keep the JSON for yourself.
-   A graph over 50,000 nodes or 250,000 edges, or a query over 60 seconds, stops the command with exit 1;
-   raise `--max-nodes`, `--max-edges` or `--query-timeout` only when the person agrees. If a killed run left
+   A graph over 50,000 nodes or 250,000 edges, a query over 60 seconds, or a query process over 4 GiB of memory
+   stops the command with exit 1; raise `--max-nodes`, `--max-edges`, `--query-timeout` or `--max-memory` only
+   when the person agrees. If a killed run left
    a `decisis-*` directory behind, `decisis gc` removes it.
 3. Propose: `decisis propose report.json snapshot.json package-lock.json --repo <name> --space <space id> --out plan.json`
    (with the same `--osv-cache <file>` as the audit, if any). It re-derives each record from the snapshot, the
