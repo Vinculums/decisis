@@ -10,7 +10,7 @@ from pathlib import Path
 
 import relate
 
-from .sandbox import (RESERVED_PROPS, Limits, LoadMismatch, Subgraph, _flat, _label, _runs, apply_schema, check_size,
+from .sandbox import (RESERVED_PROPS, Limits, LoadMismatch, Subgraph, _Pending, _flat, _label, _runs, _sized, apply_schema, check_size,
                       check_ids, prop_ids, unloadable)
 
 SAFE = re.compile(r"[^A-Za-z0-9._-]+")
@@ -121,17 +121,22 @@ def _write(graph: Subgraph, stage: Path, by_label: dict[str, list[dict]]) -> dic
     con = relate.connect(str(stage))
     try:
         con.autocommit = False
+        pending = _Pending(con)
         made: dict[str, list[int]] = {}
         for label, rows in sorted(by_label.items()):
-            for r in con.execute(f"UNWIND $rows AS r CREATE (n:{label} {{id: r.id, title: r.title, domain: r.domain}}) "
-                                 "SET n += r.props RETURN n.id AS id, id(n) AS nid", {"rows": rows}).fetchall():
-                if isinstance(r["id"], str):
-                    made.setdefault(r["id"], []).append(r["nid"])
+            for batch, size in _sized(rows):
+                pending.add(size)
+                for r in con.execute(f"UNWIND $rows AS r CREATE (n:{label} {{id: r.id, title: r.title, domain: r.domain}}) "
+                                     "SET n += r.props RETURN n.id AS id, id(n) AS nid", {"rows": batch}).fetchall():
+                    if isinstance(r["id"], str):
+                        made.setdefault(r["id"], []).append(r["nid"])
         seek = {i: n[0] for i, n in made.items() if len(n) == 1}
         for rel in sorted({e["type"] for e in graph.edges}):
             for by_id, rows in _runs([e for e in graph.edges if e["type"] == rel], seek):
                 match = "MATCH (a) WHERE id(a) = r.s MATCH (b) WHERE id(b) = r.t" if by_id else "MATCH (a {id: r.s}), (b {id: r.t})"
-                con.execute(f"UNWIND $rows AS r {match} CREATE (a)-[:{_label(rel)} {{evidence: r.evidence}}]->(b)", {"rows": rows})
+                for batch, size in _sized(rows):
+                    pending.add(size)
+                    con.execute(f"UNWIND $rows AS r {match} CREATE (a)-[:{_label(rel)} {{evidence: r.evidence}}]->(b)", {"rows": batch})
         con.commit()
         con.autocommit = True
         nodes = con.execute("MATCH (n) RETURN count(n) AS c").single()

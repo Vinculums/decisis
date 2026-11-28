@@ -18,6 +18,16 @@ and 3,600 seconds. `audit --depth` and `propose --depth` are 1 to 16, `paths --h
 1 to 100. `query` on a saved `.rl` file or a vault counts its nodes and edges first and refuses one over the same
 caps without running the statement.
 
+Queries run in a separate process, and on Linux that process may use at most 4 GiB of memory. A query that
+needs more, such as an unbounded variable-length pattern over a long chain, stops that process alone: the command
+exits with 1 and says so, and the machine keeps its memory. Raise the cap with `--max-memory GIB` or
+`DECISIS_MAX_MEMORY`, up to 64 GiB. The process writes no core file. On macOS and Windows no memory cap is set.
+
+The graph is loaded in transactions of at most about 8 MiB of rows each, so a graph up to the node and edge caps
+fits Relate's limit of 64 MiB per committed record; a graph whose rows stay under 8 MiB is still one transaction. A
+load that fails part way leaves nothing behind, because the task directory, and for a vault the new directory, is
+removed.
+
 ## Saved graphs and vaults
 
 `--keep-graph FILE` (on `paths`, `impact`, `check` and `audit`) copies the sandbox's Relate database to `FILE`
@@ -112,7 +122,7 @@ The HTML page is one file with inline styles only: no scripts, fonts or network 
 offline. Its only links are the sources of the findings and, in the signature, this repository.
 
 `check --format html` and `audit --format html` end with one line that says what the run did, for example
-`Audited locally with decisis 0.5.1 (0 LLM calls · deterministic graph check · digest: 599582f5f4f7)`:
+`Audited locally with decisis 0.5.2 (0 LLM calls · deterministic graph check · digest: 599582f5f4f7)`:
 `locally` only when the run contacted no host, otherwise what it fetched and from where, and a digest of the
 result that is the same for the same inputs. [The signature](data-model.md#the-signature) defines each part.
 `--no-signature` leaves the line out of the page and changes nothing else; no other format has the line.
