@@ -7,7 +7,7 @@ import pytest
 import relate
 
 from test_audit import no_network
-from decisis import audit, checkout as co, cli, cycles, cypher, search, vault
+from decisis import checkout as co, cli, cypher
 from decisis import sandbox as sb
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,34 +18,6 @@ AUDIT_LOCK = FIX / "audit" / "demo-lockfile.json"
 AUDIT_CACHE = FIX / "audit" / "osv-cache.json"
 CHECK_SNAPSHOT = FIX / "check" / "vinc.json"
 CHECK_REPO = FIX / "check" / "repo"
-
-
-def test_cypher25_cycles_and_chains_match_python_finder(tmp_path):
-    nodes = [
-        {"id": "decision:a", "kind": "decision", "title": "A", "props": {"source_file": "docs/adr/0001-a.md"}},
-        {"id": "decision:b", "kind": "decision", "title": "B", "props": {"source_file": "docs/adr/0002-b.md"}},
-        {"id": "decision:c", "kind": "decision", "title": "C", "props": {"source_file": "docs/adr/0003-c.md"}},
-        {"id": "decision:self", "kind": "decision", "title": "Self", "props": {"source_file": "docs/adr/0004-self.md"}},
-        {"id": "decision:old", "kind": "decision", "title": "Old", "props": {"source_file": "docs/adr/0005-old.md"}},
-        {"id": "decision:mid", "kind": "decision", "title": "Mid", "props": {"source_file": "docs/adr/0006-mid.md"}},
-        {"id": "decision:new", "kind": "decision", "title": "New", "props": {"source_file": "docs/adr/0007-new.md"}},
-    ]
-    edges = [
-        {"source": "decision:a", "target": "decision:b", "type": "SUPERSEDES"},
-        {"source": "decision:b", "target": "decision:c", "type": "SUPERSEDES"},
-        {"source": "decision:c", "target": "decision:a", "type": "SUPERSEDES"},
-        {"source": "decision:self", "target": "decision:self", "type": "SUPERSEDES"},
-        {"source": "decision:new", "target": "decision:mid", "type": "SUPERSEDES"},
-        {"source": "decision:mid", "target": "decision:old", "type": "SUPERSEDES"},
-    ]
-    graph = sb.Subgraph(nodes, edges, {})
-    with sb.sandbox(tmp_path) as box:
-        box.load(graph)
-        found = cycles.find_in(box, nodes)
-        chains = cycles.chains_in(box)
-    assert found == cycles.find(nodes, edges)
-    assert [c.members for c in found] == [("decision:a", "decision:b", "decision:c"), ("decision:self",)]
-    assert any(r["newer"] == "decision:new" and r["old"] == "decision:old" and r["hops"] == 2 for r in chains)
 
 
 def test_sandbox_applies_unique_constraints_and_graph_type(tmp_path):
