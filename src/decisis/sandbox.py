@@ -212,26 +212,27 @@ class Sandbox:
         overwritten: list[str] = []
         try:
             con.autocommit = False
+            pending = _Pending(con)
             made: dict[str, list[int]] = {}
             for kind in sorted({n["kind"] for n in graph.nodes}):
                 rows = [{"id": n["id"], "title": n.get("title") or "", "domain": n.get("domain") or "",
                          "props": {k: v for k, v in _flat(n.get("props")).items() if k not in RESERVED_PROPS}}
                         for n in graph.nodes if n["kind"] == kind]
-                for batch in _batches(rows):
+                for batch, size in _sized(rows):
+                    pending.add(size)
                     for r in con.execute(f"UNWIND $rows AS r CREATE (n:{_label(kind)} {{id: r.id, title: r.title, domain: r.domain}}) "
                                          "SET n += r.props RETURN r.id AS want, n.id AS id, id(n) AS nid", {"rows": batch}).fetchall():
                         if r["id"] != r["want"]:
                             overwritten.append(str(r["want"]))
                         if isinstance(r["id"], str):
                             made.setdefault(r["id"], []).append(r["nid"])
-                    con.commit()
             seek = {i: n[0] for i, n in made.items() if len(n) == 1}
             for rel in sorted({e["type"] for e in graph.edges}):
                 for by_id, rows in _runs([e for e in graph.edges if e["type"] == rel], seek):
                     match = "MATCH (a) WHERE id(a) = r.s MATCH (b) WHERE id(b) = r.t" if by_id else "MATCH (a {id: r.s}), (b {id: r.t})"
-                    for batch in _batches(rows):
+                    for batch, size in _sized(rows):
+                        pending.add(size)
                         con.execute(f"UNWIND $rows AS r {match} CREATE (a)-[:{_label(rel)} {{evidence: r.evidence}}]->(b)", {"rows": batch})
-                        con.commit()
             con.commit()
             con.autocommit = True
             nodes = con.execute("MATCH (n) RETURN count(n) AS c").single()
@@ -703,19 +704,45 @@ def _label(name: str) -> str:
 BATCH_BYTES = 8 * 2**20
 
 
-def _batches(rows: list[dict], limit: int | None = None) -> Iterator[list[dict]]:
+def _size(row: dict) -> int:
+    return len(json.dumps(row, ensure_ascii=False, default=str).encode("utf-8", "surrogatepass"))
+
+
+def _sized(rows: list[dict], limit: int | None = None) -> Iterator[tuple[list[dict], int]]:
     cap = BATCH_BYTES if limit is None else limit
+    if len(rows) * 64 < cap:
+        whole = _size(rows)
+        if whole < cap:
+            yield rows, whole
+            return
     batch: list[dict] = []
     size = 0
     for row in rows:
-        n = len(json.dumps(row, ensure_ascii=False, default=str).encode("utf-8", "surrogatepass"))
+        n = _size(row)
         if batch and size + n > cap:
-            yield batch
+            yield batch, size
             batch, size = [], 0
         batch.append(row)
         size += n
     if batch:
+        yield batch, size
+
+
+def _batches(rows: list[dict], limit: int | None = None) -> Iterator[list[dict]]:
+    for batch, _ in _sized(rows, limit):
         yield batch
+
+
+class _Pending:
+    def __init__(self, con):
+        self.con = con
+        self.size = 0
+
+    def add(self, n: int) -> None:
+        if self.size and self.size + n > BATCH_BYTES:
+            self.con.commit()
+            self.size = 0
+        self.size += n
 
 
 def _runs(edges: list[dict], seek: dict[str, int]) -> list[tuple[bool, list[dict]]]:
