@@ -93,7 +93,8 @@ key comes from `VINC_API_KEY` and is not written to any file the tool produces.
 each advisory keeps its source URL and a SHA-256 of the record that was read, and each written record
 carries them. `--osv-cache` replays a saved set of advisories and refuses the network.
 
-**Outbound requests to OSV.** `audit` and `propose` send OSV queries to `https://api.osv.dev`. When the
+**Outbound requests to OSV.** `audit` and `propose` send OSV queries to `https://api.osv.dev`, a batch query of
+at most 500 packages at a time and then one request per advisory record, at most 16 at once. When the
 inventory has GitHub Actions packages they also download, once per run, OSV's export of GitHub Actions
 records from `https://osv-vulnerabilities.storage.googleapis.com/GitHub%20Actions/all.zip`, run by the
 same OSV project, to learn the spelling OSV stores for each action name. The download is cut off at

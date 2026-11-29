@@ -3,9 +3,11 @@ from __future__ import annotations
 import functools
 import io
 import json
+import threading
 import urllib.parse
 import urllib.request
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 
 from . import cvss
 from .inventory.npm import parse_npm_lock
@@ -19,6 +21,7 @@ NAME_ONLY = ("GitHub Actions",)
 MAX_EXPORT = 64 * 1024 * 1024
 MAX_RECORD = 4 * 1024 * 1024
 MAX_RECORDS = 100_000
+FETCH_WORKERS = 16
 
 
 class NetworkRefused(RuntimeError):
@@ -32,10 +35,12 @@ class NetworkFailed(RuntimeError):
 class Traffic:
     def __init__(self) -> None:
         self.hosts: list[str] = []
+        self._lock = threading.Lock()
 
     def saw(self, host: str) -> None:
-        if host and host not in self.hosts:
-            self.hosts.append(host)
+        with self._lock:
+            if host and host not in self.hosts:
+                self.hosts.append(host)
 
     def wrap(self, opener):
         def recording(req, timeout=None):
@@ -254,9 +259,12 @@ def fetch_advisories(packages: list[dict], opener=urllib.request.urlopen, cache:
     fetched = fetched_at or now()
     nodes = []
     vids = sorted({v for vs in hits.values() for v in vs})
+    missing = [vid for vid in vids if vid not in cache]
+    if missing:
+        with ThreadPoolExecutor(max_workers=min(FETCH_WORKERS, len(missing))) as pool:
+            for vid, record in zip(missing, pool.map(lambda vid: _get(OSV_VULN.format(id=vid), opener), missing)):
+                cache[vid] = record
     for vid in vids:
-        if vid not in cache:
-            cache[vid] = _get(OSV_VULN.format(id=vid), opener)
         _check_vuln(vid, cache[vid], "OSV")
     for vid in vids:
         v = cache[vid]
