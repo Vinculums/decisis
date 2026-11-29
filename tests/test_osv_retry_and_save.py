@@ -127,3 +127,28 @@ def test_a_reset_connection_is_retried(no_wait):
         return inner(req, timeout)
     nodes, _ = external.fetch_advisories(packages(1), opener=reset_once)
     assert [n["id"] for n in nodes] == ["adv:GHSA-p0"] and no_wait == [external.BACKOFF[0]]
+
+
+def test_saving_never_follows_a_planted_temporary_symlink(tmp_path, capsys, monkeypatch):
+    cache = json.loads((AUDIT / "osv-cache.json").read_text(encoding="utf-8"))
+    monkeypatch.setattr(external.urllib.request, "urlopen", external.cache_opener(cache))
+    victim = tmp_path / "victim.txt"
+    victim.write_text("keep", encoding="utf-8")
+    (tmp_path / ".saved.json.part").symlink_to(victim)
+    saved = tmp_path / "saved.json"
+    args = ["audit", str(AUDIT / "vinc.json"), str(AUDIT / "demo-lockfile.json"), "--repo", "Demo", "--today", "2026-11-25"]
+    assert cli.main([*args, "--save-osv-cache", str(saved)]) == 0
+    capsys.readouterr()
+    assert victim.read_text(encoding="utf-8") == "keep"
+    assert saved.is_file() and not saved.is_symlink() and json.loads(saved.read_text(encoding="utf-8"))["vulns"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == [".saved.json.part", "saved.json", "victim.txt"]
+
+
+def test_a_saved_file_that_appears_during_the_run_is_not_replaced(tmp_path):
+    dest = tmp_path / "saved.json"
+    dest.write_text("theirs", encoding="utf-8")
+    with pytest.raises(ValueError, match="already exists"):
+        cli.write_new(dest, "mine", force=False, flag="--save-osv-cache")
+    assert dest.read_text(encoding="utf-8") == "theirs" and sorted(p.name for p in tmp_path.iterdir()) == ["saved.json"]
+    cli.write_new(dest, "mine", force=True, flag="--save-osv-cache")
+    assert dest.read_text(encoding="utf-8") == "mine" and sorted(p.name for p in tmp_path.iterdir()) == ["saved.json"]
