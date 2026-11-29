@@ -177,6 +177,8 @@ def main(argv: list[str] | None = None) -> int:
     au.add_argument("--out", help="write the JSON report here; with --format mermaid, html or sarif the view still goes to stdout")
     au.add_argument("--format", choices=["json", *VIEWS, "sarif"], default="json")
     au.add_argument("--osv-cache", metavar="FILE", help="read OSV advisories from this file and never from the network")
+    au.add_argument("--save-osv-cache", type=Path, metavar="FILE",
+                    help="write the advisories this live run fetched to FILE in the --osv-cache format, to replay them offline later")
     au.add_argument("--root", type=Path, metavar="DIR", help=ROOT_HELP)
     au.add_argument("--today", type=day, metavar="DATE", help=TODAY_HELP)
     warn_flag(au)
@@ -185,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
     au.add_argument("--export-vault", type=Path, metavar="DIR",
                     help="export the composed audit graph as a Relate Markdown vault (Obsidian-ready folder with [[wikilinks]])")
     au.add_argument("--force", action="store_true",
-                    help=f"replace an existing --keep-graph file, and an --export-vault directory that holds the {vault.MARKER} file "
+                    help=f"replace an existing --keep-graph or --save-osv-cache file, and an --export-vault directory that holds the {vault.MARKER} file "
                          "decisis writes; an input of the run is never replaced")
     pr = sub.add_parser("propose", help="re-derive an audit report's records and print the exact write set the owner approves")
     pr.add_argument("report")
@@ -307,11 +309,32 @@ def check_outputs(a: argparse.Namespace) -> None:
     kept = getattr(a, "keep_graph", None)
     if kept is not None:
         sb.check_keep_graph(kept, a.force, sources)
+    saving = getattr(a, "save_osv_cache", None)
+    if saving is not None:
+        if a.osv_cache:
+            raise ValueError("--save-osv-cache saves what a live run fetched; with --osv-cache nothing is fetched, so leave one of them out")
+        check_output_file(saving, a.force, sources, "--save-osv-cache")
     target = a.out if a.cmd == "export-vault" else getattr(a, "export_vault", None)
     if target is not None:
         vault.check_target(target, a.force, sources)
         if kept is not None and vault.within(os.path.realpath(kept), os.path.realpath(target)):
             raise ValueError(f"--keep-graph {kept} is inside the vault directory {target}; save the graph outside the vault")
+
+
+def check_output_file(dest: Path, force: bool, inputs: tuple[Path, ...], flag: str) -> None:
+    if dest.is_symlink() or dest.is_dir():
+        raise ValueError(f"{flag} expects a regular file path: {dest}")
+    if any(sb.same_path(dest, src) for src in inputs):
+        raise ValueError(f"{flag} {dest} is an input of this run; decisis never replaces an input, even with --force")
+    if os.path.lexists(dest) and not force:
+        raise ValueError(f"{flag} {dest} already exists; pass --force to replace it")
+
+
+def write_new(dest: Path, text: str) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    part = dest.parent / f".{dest.name}.part"
+    part.write_text(text, encoding="utf-8")
+    os.replace(part, dest)
 
 
 def run(a: argparse.Namespace) -> int:
@@ -399,7 +422,8 @@ def run(a: argparse.Namespace) -> int:
         return run_check(a)
     if a.cmd == "audit":
         traffic = external.Traffic()
-        advisories = external.live_advisories(traffic)
+        saved: dict | None = {} if a.save_osv_cache is not None else None
+        advisories = external.live_advisories(traffic, saved)
         if a.osv_cache:
             advisories = external.cached_advisories(external.read_osv_cache(Path(a.osv_cache).read_text(encoding="utf-8")))
         text, siblings = inventory.load(Path(a.lockfile), root=a.root)
@@ -407,6 +431,8 @@ def run(a: argparse.Namespace) -> int:
                            advisories=advisories, limits=limits(a), filename=Path(a.lockfile).name, siblings=siblings, day=a.today,
                            warn_days=a.warn_days, keep_graph=a.keep_graph, export_vault=a.export_vault, force_vault=a.force,
                            force_graph=a.force, inputs=inputs_of(a))
+        if saved is not None:
+            write_new(a.save_osv_cache, json.dumps(saved, ensure_ascii=False, sort_keys=True) + "\n")
         text = init.dump(report)[:-1]
         if a.format in VIEWS or a.format == "sarif":
             if a.out:

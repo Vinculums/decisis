@@ -82,7 +82,7 @@ def test_retry_after_is_followed_up_to_a_cap(no_wait):
 
 def test_a_live_run_can_be_saved_and_replayed_offline():
     saved: dict = {}
-    nodes, edges = external.fetch_advisories(packages(4), opener=Flaky({}), fetched_at="2026-11-29T00:00:00Z", record=saved)
+    nodes, edges = external.fetch_advisories(packages(4), opener=Flaky({}), fetched_at="2026-11-29T00:00:00Z", saved=saved)
     cache = external.read_osv_cache(json.dumps(saved))
     again = external.cached_advisories(cache)(packages(4))
     assert again == (nodes, edges)

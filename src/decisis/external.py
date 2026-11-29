@@ -4,6 +4,8 @@ import functools
 import io
 import json
 import threading
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
@@ -21,7 +23,11 @@ NAME_ONLY = ("GitHub Actions",)
 MAX_EXPORT = 64 * 1024 * 1024
 MAX_RECORD = 4 * 1024 * 1024
 MAX_RECORDS = 100_000
-FETCH_WORKERS = 16
+FETCH_WORKERS = 32
+RETRIES = 3
+BACKOFF = (0.5, 1.0, 2.0)
+MAX_WAIT = 10.0
+_sleep = time.sleep
 
 
 class NetworkRefused(RuntimeError):
@@ -49,14 +55,39 @@ class Traffic:
         return recording
 
 
+def _wait(e: OSError, attempt: int) -> float | None:
+    pause = BACKOFF[min(attempt, len(BACKOFF) - 1)]
+    if isinstance(e, urllib.error.HTTPError):
+        if e.code != 429 and not 500 <= e.code < 600:
+            return None
+        given = (e.headers or {}).get("Retry-After")
+        try:
+            return min(max(float(given), 0.0), MAX_WAIT) if given is not None else pause
+        except ValueError:
+            return pause
+    cause = e.reason if isinstance(e, urllib.error.URLError) else e
+    return pause if isinstance(cause, (TimeoutError, ConnectionError)) else None
+
+
+def _reason(e: OSError) -> str:
+    if isinstance(e, urllib.error.HTTPError):
+        return f"HTTP {e.code} {e.reason}"
+    return str(getattr(e, "reason", None) or e)
+
+
 def _open(req: urllib.request.Request, opener) -> dict:
-    try:
-        with opener(req, timeout=60) as resp:
-            return json.loads(resp.read())
-    except OSError as e:
-        reason = getattr(e, "reason", None) or e
-        raise NetworkFailed(f"could not reach OSV at {req.full_url} ({reason}); to run without the network, "
-                            "pass --osv-cache FILE (fixtures/audit/osv-cache.json covers the demo lockfile)") from None
+    for attempt in range(RETRIES + 1):
+        try:
+            with opener(req, timeout=60) as resp:
+                return json.loads(resp.read())
+        except OSError as e:
+            wait = _wait(e, attempt)
+            if wait is None or attempt == RETRIES:
+                tried = f" after {attempt + 1} tries" if attempt else ""
+                raise NetworkFailed(f"could not reach OSV at {req.full_url} ({_reason(e)}){tried}; to run without the network, "
+                                    "pass --osv-cache FILE (fixtures/audit/osv-cache.json covers the demo lockfile)") from None
+            _sleep(wait)
+    raise NetworkFailed(f"could not reach OSV at {req.full_url}")
 
 
 def _post(url: str, payload: dict, opener) -> dict:
@@ -202,8 +233,8 @@ def pinned_at(advisories) -> str | None:
     return keywords.get("fetched_at") if keywords.get("opener") is not None else None
 
 
-def live_advisories(traffic: Traffic):
-    return functools.partial(fetch_advisories, opener=traffic.wrap(urllib.request.urlopen))
+def live_advisories(traffic: Traffic, saved: dict | None = None):
+    return functools.partial(fetch_advisories, opener=traffic.wrap(urllib.request.urlopen), saved=saved)
 
 
 def cached_advisories(cache: dict):
@@ -234,7 +265,7 @@ def queryable(node: dict) -> bool:
 
 
 def fetch_advisories(packages: list[dict], opener=urllib.request.urlopen, cache: dict | None = None,
-                     fetched_at: str | None = None, names: dict | None = None) -> tuple[list[dict], list[dict]]:
+                     fetched_at: str | None = None, names: dict | None = None, saved: dict | None = None) -> tuple[list[dict], list[dict]]:
     cache = cache if cache is not None else {}
     pkgs = [p for p in packages if queryable(p)]
     indexes = {eco: name_index(eco, names, opener) for eco in sorted({p["props"]["ecosystem"] for p in pkgs} & set(NAME_ONLY))}
@@ -242,6 +273,7 @@ def fetch_advisories(packages: list[dict], opener=urllib.request.urlopen, cache:
         if p["props"]["ecosystem"] in indexes:
             p["props"]["osv_index"] = index_note(p["props"], *indexes[p["props"]["ecosystem"]])
     hits: dict[str, list[str]] = {p["id"]: [] for p in pkgs}
+    answered: dict[str, list[str]] = {}
     asks = [(p["id"], q) for p in pkgs for q in osv_queries(p["props"], indexes.get(p["props"]["ecosystem"], (None,))[0])]
     for i in range(0, len(asks), BATCH):
         chunk = asks[i:i + BATCH]
@@ -249,12 +281,15 @@ def fetch_advisories(packages: list[dict], opener=urllib.request.urlopen, cache:
         results = reply.get("results", []) if isinstance(reply, dict) else []
         if not isinstance(results, list):
             raise NetworkFailed("OSV querybatch returned a non-list results field")
-        for (pid, _), r in zip(chunk, results):
+        for (pid, q), r in zip(chunk, results):
+            answered.setdefault(query_id(q), [])
             if not isinstance(r, dict):
                 continue
             vulns = r.get("vulns") or []
             if not isinstance(vulns, list):
                 continue
+            answered[query_id(q)] += [v["id"] for v in vulns if isinstance(v, dict) and isinstance(v.get("id"), str)
+                                      and v["id"] not in answered[query_id(q)]]
             hits[pid] += [v["id"] for v in vulns if isinstance(v, dict) and isinstance(v.get("id"), str) and v["id"] not in hits[pid]]
     fetched = fetched_at or now()
     nodes = []
@@ -266,6 +301,10 @@ def fetch_advisories(packages: list[dict], opener=urllib.request.urlopen, cache:
                 cache[vid] = record
     for vid in vids:
         _check_vuln(vid, cache[vid], "OSV")
+    if saved is not None:
+        saved.update({"fetched_at": fetched, "queries": answered, "vulns": {vid: cache[vid] for vid in vids},
+                       "names": {eco: {"fetched_at": stamp, "names": sorted({n for ns in index.values() for n in ns})}
+                                 for eco, (index, stamp) in indexes.items()}})
     for vid in vids:
         v = cache[vid]
         sev, source = severity_of(vid, v, cache)
