@@ -954,7 +954,7 @@ returns the same nodes and edges.
 | SPDX JSON 2.3 | `spdx-sbom` | the packages the document `DESCRIBES` | `DEPENDS_ON`, `CONTAINS` and the `*_DEPENDENCY_OF` relationships | reached only through `DEV_DEPENDENCY_OF`, `TEST_DEPENDENCY_OF`, `BUILD_DEPENDENCY_OF` or `DEV_TOOL_OF` |
 | `uv.lock` | `uv-lockfile` | packages with an `editable`, `virtual`, `directory` or `path` source | `dependencies`, `optional-dependencies`, `dev-dependencies` | reached only through a dependency group |
 | `Cargo.lock` | `cargo-lockfile` | packages without a `source` (the workspace) | `dependencies` (`name`, `name version` or `name version (source)`) | always false; the lockfile does not mark it |
-| `go.mod` with `go.sum` | `go-modules` | the module | every `require`, after `replace`; `// indirect` is kept in the evidence | always false |
+| `go.mod` with `go.sum` | `go-modules` | the module | every `require`, after `replace`; `// indirect` is kept in the evidence; before Go 1.17 also the modules `go.sum` holds the source of | always false |
 | `gradle.lockfile`, `settings-gradle.lockfile` | `gradle-lockfile` | the build | the repository to every locked `group:artifact:version`, with its configurations in the evidence | every configuration is a test one (`test...`, `...Test...`), compile-only (`compileOnly`, `compileClasspath`) or an annotation processor (`annotationProcessor`, `kapt`, `ksp`) |
 | `pom.xml` | `maven-pom` | the project | the repository to every entry of `<dependencies>` (not profiles or plugins) | scope `test` or `provided` |
 | `poetry.lock` 1.x or 2.x, with `pyproject.toml` when present | `poetry-lockfile` | the project in `pyproject.toml`; without it, packages that nothing in the lock requires | `[package.dependencies]`; from the repository, `tool.poetry` dependencies, dev-dependencies and groups, and `project` dependencies, optional dependencies and `dependency-groups` | `category` other than `main` (1.x), `groups` without `main` (2.1), or reached only through a non-main group in `pyproject.toml`; with none of these, false and noted |
@@ -1032,8 +1032,12 @@ MCP server does with its `--root` check: `inventory.gather(text, filename, reade
 
 For Go, `audit` is given `go.mod` and reads `go.sum` from the same directory. It stops when there is no
 `go.sum`, or when a required module version has no line in it. A `replace` to a local path drops the
-module; a `replace` to another module uses that module and version. Modules that appear only in `go.sum`
-are not read: from Go 1.17, `go.mod` lists every module in the build.
+module; a `replace` to another module uses that module and version. From Go 1.17, `go.mod` lists every
+module in the build, and modules that appear only in `go.sum` are not read. A `go.mod` with an older `go`
+directive, or none, lists only the modules the build requires directly, so `audit` also reads every module whose
+source `go.sum` holds (a line that does not end in `/go.mod`), the highest version of each, unless `go.mod`
+already requires or replaces it. Each such module hangs off the repository with evidence that names `go.sum`, and
+a note under `inventory_notes` says how many were added and that their chain is not known.
 
 A Gradle lockfile lists `group:artifact:version=configurations` lines; `empty=` lines and comments are
 skipped, and any other line stops the run. It does not say which dependency brings in which, so every
