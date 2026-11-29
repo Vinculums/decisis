@@ -55,3 +55,9 @@ def test_the_cli_go_mod_before_1_17_reads_every_module_with_a_source_hash():
     nodes, _ = inventory.read((d / "go.mod").read_text(encoding="utf-8"), "go.mod", "cli", {"go.sum": (d / "go.sum").read_text(encoding="utf-8")})
     names = {n["props"]["name"]: n["props"]["version"] for n in nodes if n["kind"] == "Package"}
     assert len(names) == 68 and names["github.com/microcosm-cc/bluemonday"] == "1.0.6"
+
+
+def test_an_unreadable_go_sum_version_does_not_stop_the_read():
+    text = SUM + "example.com/odd vX.weird h1:odd=\nexample.com/odd v1.0.0 h1:od1=\n"
+    nodes, _ = inventory.read(mod("1.16"), "go.mod", "Demo", {"go.sum": text})
+    assert {n["props"]["version"] for n in nodes if n["kind"] == "Package" and n["props"]["name"] == "example.com/odd"} == {"1.0.0"}
