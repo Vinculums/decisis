@@ -172,6 +172,35 @@ same `package-lock.json`. Each figure is the median of three runs on one shared 
   separate runs. With `--osv-cache`, decisis does not touch the network, and `--save-osv-cache` writes such a file
   from a live run.
 
+## Other ecosystems against osv-scanner
+
+```
+python3 bench/eco/run.py --osv-scanner /path/to/osv-scanner
+```
+
+The script downloads five lockfiles from public repositories at pinned tags and checks each file's SHA-256
+(`bench/eco/SOURCES.md`). It then runs `decisis audit` (decisis 0.5.5, with a snapshot that holds no decisions)
+and osv-scanner 2.7.1 on them, asking OSV live, and compares the package, version and advisory id pairs each
+reports. Nobody wrote down expected findings for these lockfiles, so the comparison measures agreement with
+osv-scanner, not recall. Times are medians of three runs.
+
+| Lockfile | decisis | osv-scanner | Pairs both report | Only osv-scanner | Only decisis |
+|---|---|---|---|---|---|
+| cli/cli v2.0.0 `go.mod` | 106 pairs, 4.4 s | 106 pairs, 5.3 s | 106 | 0 | 0 |
+| gohugoio/hugo v0.80.0 `go.mod` | 165 pairs, 5.6 s | 165 pairs, 2.8 s | 165 | 0 | 0 |
+| python-poetry/poetry 1.1.0 `poetry.lock` | 117 pairs, 3.2 s | 118 pairs, 2.3 s | 117 | 1 | 0 |
+| pydantic/pydantic v2.10.0 `uv.lock` | 158 pairs, 4.1 s | 158 pairs, 5.9 s | 158 | 0 | 0 |
+| BurntSushi/ripgrep 12.1.1 `Cargo.lock` | 12 pairs, 1.6 s | 15 pairs, 1.3 s | 12 | 3 | 0 |
+
+- **The two Go rows were wrong before 0.5.5.** Both `go.mod` files predate Go 1.17 (`go 1.16` and `go 1.12`).
+  Such a file lists only the modules the build requires directly, and decisis 0.5.4 read nothing else: 52 and 89
+  pairs. 0.5.5 also reads the modules whose source `go.sum` holds, the same set osv-scanner reads, and notes that
+  their chain is not known (see [data model](data-model.md)).
+- **certifi 2020.6.20 and PYSEC-2024-230.** The record's version range starts at 2021.5.30. It also has a GIT range
+  that starts at commit 0, which osv-scanner counts and decisis, which judges the version, does not.
+- **ripgrep's own crates.** `grep-cli` 0.1.5 and `ripgrep` 12.1.1 are crates of the ripgrep workspace itself, not
+  dependencies. decisis audits what a repository depends on, so it leaves them out.
+
 ## Speed on larger graphs
 
 ```

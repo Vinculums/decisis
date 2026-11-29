@@ -199,7 +199,7 @@ jobs:
           fail-on-violation: false
 ```
 
-It is on the Marketplace as [decisis check](https://github.com/marketplace/actions/decisis-check). The decisions come from the pull request's base commit, so editing a decision file does not change the pull request's own verdict; guard the workflow and the decision files with CODEOWNERS and make the check required. The comment's footer holds one factual line, for example `Checked with decisis 0.5.4 (0 LLM calls · deterministic graph check · pull request reviews from api.github.com · digest: …)`, that says what the run fetched and gives a digest of the result; `signature: false` leaves it out, as `--no-signature` does for `check` and `audit` with `--format html`. [Inputs, permissions, fork handling and the trust model](https://github.com/Vinculums/decisis/blob/main/docs/action.md).
+It is on the Marketplace as [decisis check](https://github.com/marketplace/actions/decisis-check). The decisions come from the pull request's base commit, so editing a decision file does not change the pull request's own verdict; guard the workflow and the decision files with CODEOWNERS and make the check required. The comment's footer holds one factual line, for example `Checked with decisis 0.5.5 (0 LLM calls · deterministic graph check · pull request reviews from api.github.com · digest: …)`, that says what the run fetched and gives a digest of the result; `signature: false` leaves it out, as `--no-signature` does for `check` and `audit` with `--format html`. [Inputs, permissions, fork handling and the trust model](https://github.com/Vinculums/decisis/blob/main/docs/action.md).
 
 ## AI agents: skill and MCP
 
@@ -286,7 +286,9 @@ dependency path from the repository to each affected package and joins it to the
 1,679-package lockfile it takes 0.8 s with an OSV cache and about 6.5 s asking OSV live; osv-scanner takes 3.8 to
 6.5 s and npm audit 1.4 s. On synthetic graphs, `audit` takes 4.6 s and
 241 MB at 10,000 nodes and about a minute and 2.3 GB at 100,000; `impact` and `check` take about half that.
-[Both benchmarks, how they were run and how to rerun them](https://github.com/Vinculums/decisis/blob/main/docs/benchmark.md#speed-against-other-advisory-scanners).
+On Go, Python and Rust lockfiles from five other repositories it reports the same advisories as osv-scanner,
+except where the two read a record or a workspace differently.
+[The benchmarks, how they were run and how to rerun them](https://github.com/Vinculums/decisis/blob/main/docs/benchmark.md#speed-against-other-advisory-scanners).
 
 [What is tested, and what is not built yet](https://github.com/Vinculums/decisis/blob/main/docs/status.md).
 
