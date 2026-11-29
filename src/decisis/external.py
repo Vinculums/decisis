@@ -66,7 +66,7 @@ def _wait(e: OSError, attempt: int) -> float | None:
         except ValueError:
             return pause
     cause = e.reason if isinstance(e, urllib.error.URLError) else e
-    return pause if isinstance(cause, (TimeoutError, ConnectionError)) else None
+    return pause if isinstance(cause, (TimeoutError, ConnectionResetError, ConnectionAbortedError)) else None
 
 
 def _reason(e: OSError) -> str:

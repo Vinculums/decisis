@@ -106,3 +106,24 @@ def test_audit_saves_the_live_advisories_it_fetched(tmp_path, capsys, monkeypatc
     with pytest.raises(SystemExit) as exc:
         cli.main([*args, "--osv-cache", str(saved), "--save-osv-cache", str(tmp_path / "other.json")])
     assert exc.value.code == 2 and "--osv-cache" in capsys.readouterr().err
+
+
+def test_a_refused_connection_is_not_retried(no_wait):
+    def refused(req, timeout=None):
+        raise urllib.error.URLError(ConnectionRefusedError(111, "Connection refused"))
+    with pytest.raises(external.NetworkFailed, match="refused"):
+        external.fetch_advisories(packages(1), opener=refused)
+    assert no_wait == []
+
+
+def test_a_reset_connection_is_retried(no_wait):
+    state = {"n": 0}
+    inner = Flaky({})
+
+    def reset_once(req, timeout=None):
+        state["n"] += 1
+        if state["n"] == 1:
+            raise urllib.error.URLError(ConnectionResetError(104, "Connection reset by peer"))
+        return inner(req, timeout)
+    nodes, _ = external.fetch_advisories(packages(1), opener=reset_once)
+    assert [n["id"] for n in nodes] == ["adv:GHSA-p0"] and no_wait == [external.BACKOFF[0]]

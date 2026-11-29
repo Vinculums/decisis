@@ -86,11 +86,18 @@ def test_each_repository_and_lockfile_gets_its_own_graph(tmp_path, loads):
 
 def test_audit_with_live_advisories_is_not_reused(tmp_path, loads, monkeypatch):
     cache = json.loads((AUDIT / "osv-cache.json").read_text(encoding="utf-8"))
-    monkeypatch.setattr(serve.external.urllib.request, "urlopen", serve.external.cache_opener(cache))
+    fetched: list[int] = []
+
+    def live(self):
+        def fetch(packages):
+            fetched.append(len(packages))
+            return serve.external.fetch_advisories(packages, opener=serve.external.cache_opener(cache))
+        return fetch
+    monkeypatch.setattr(serve.Tools, "advisories", live)
     t = replace(reusing(tmp_path), osv_cache=None, allow_network=True)
     args = {"lockfile": "demo-lockfile.json", "repo": "Demo"}
     assert t.call("audit", args) == t.call("audit", args)
-    assert len(loads) == 2
+    assert len(loads) == 2 and len(fetched) == 2
 
 
 def test_the_store_keeps_at_most_its_size_and_drops_the_oldest(tmp_path):

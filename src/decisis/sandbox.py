@@ -353,6 +353,92 @@ def store_size(store: Path, limits: Limits) -> None:
     check_counts(counts[0], counts[1], limits, f"the saved graph {store} has", "the query was not run")
 
 
+class _Held:
+    def __init__(self, box: Sandbox, counts: dict, graph: Subgraph):
+        self.box, self.counts, self.graph = box, counts, graph
+        self.users = 0
+        self.dropped = False
+
+
+class Boxes:
+    def __init__(self, root: Path | None = None, limits: Limits | None = None, size: int = 8):
+        self.root, self.limits, self.size = root, limits, size
+        self._held: dict = {}
+        self._lock = threading.Lock()
+        self._loading = threading.Lock()
+        self._closed = False
+
+    def keys(self) -> list:
+        with self._lock:
+            return list(self._held)
+
+    def _drop(self, held: _Held) -> None:
+        held.dropped = True
+        if held.users == 0:
+            held.box.destroy()
+
+    def _take(self, key) -> _Held | None:
+        held = self._held.get(key)
+        if held is not None:
+            self._held[key] = self._held.pop(key)
+            held.users += 1
+        return held
+
+    @contextmanager
+    def use(self, key, build, fulltext: bool = False, after=None) -> Iterator[tuple[Sandbox, dict, Subgraph]]:
+        with self._lock:
+            held = self._take(key)
+        if held is None:
+            with self._loading:
+                with self._lock:
+                    held = self._take(key)
+                if held is None:
+                    graph = build()
+                    box = Sandbox(self.root, self.limits)
+                    try:
+                        counts = box.load(graph, fulltext=fulltext)
+                        if after is not None:
+                            after(box, graph)
+                    except BaseException:
+                        box.destroy()
+                        raise
+                    held = _Held(box, counts, graph)
+                    held.users = 1
+                    with self._lock:
+                        if self._closed:
+                            held.dropped = True
+                        else:
+                            self._held[key] = held
+                            while len(self._held) > self.size:
+                                self._drop(self._held.pop(next(iter(self._held))))
+        try:
+            yield held.box, held.counts, held.graph
+        finally:
+            with self._lock:
+                held.users -= 1
+                if held.dropped and held.users == 0:
+                    held.box.destroy()
+
+    def close(self) -> None:
+        with self._lock:
+            self._closed = True
+            for held in self._held.values():
+                self._drop(held)
+            self._held.clear()
+
+
+@contextmanager
+def loaded(boxes: Boxes | None, key, build, root: Path | None = None, limits: Limits | None = None, keep_graph: Path | None = None,
+           force: bool = False, fulltext: bool = False) -> Iterator[tuple[Sandbox, dict, Subgraph]]:
+    if boxes is None or keep_graph is not None:
+        graph = build()
+        with sandbox(root, limits, keep_graph=keep_graph, force=force) as box:
+            yield box, box.load(graph, fulltext=fulltext), graph
+        return
+    with boxes.use(key, build, fulltext) as got:
+        yield got
+
+
 @contextmanager
 def sandbox(root: Path | None = None, limits: Limits | None = None, keep_graph: Path | None = None,
             force: bool = False) -> Iterator[Sandbox]:

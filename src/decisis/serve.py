@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -21,7 +22,7 @@ from . import audit, check, compact, cypher, external, impact, inventory, rules,
 from . import checkout as co
 from .cli import MAX_LIMIT
 from .queries import load as query
-from .sandbox import SERVE_PREFIX, NotReadOnly, Subgraph, default_root, owned_dir, sandbox
+from .sandbox import SERVE_PREFIX, Boxes, NotReadOnly, Subgraph, default_root, loaded, owned_dir
 
 MAX_DEPTH = 16
 MAX_TEXT = 512
@@ -179,6 +180,7 @@ class Tools:
     schema: str = ""
     snapshot: Path | None = None
     stamp: tuple[int, int] | None = None
+    boxes: Boxes | None = None
 
     def __post_init__(self):
         if not self.schema:
@@ -193,14 +195,14 @@ class Tools:
     def query(self, args: dict) -> dict:
         try:
             return cypher.run(self.graph, args["cypher"], args.get("params") or {}, root=self.scratch,
-                              profile=bool(args.get("profile", False)))
+                              profile=bool(args.get("profile", False)), boxes=self.boxes)
         except NotReadOnly as e:
             raise Refused(f"query: {e}") from None
 
     def search(self, args: dict) -> dict:
         try:
             return search.run(self.graph, args["query"], args.get("limit", search.DEFAULT_LIMIT),
-                              args.get("kinds"), root=self.scratch)
+                              args.get("kinds"), root=self.scratch, boxes=self.boxes)
         except ValueError as e:
             raise Refused(f"search: {e}") from None
 
@@ -212,7 +214,7 @@ class Tools:
             day = rules.today(args.get("today"))
         except ValueError as e:
             raise Refused(f"impact: {e}") from None
-        return impact.run(self.graph, args["code_paths"], args.get("hops", 3), repo, root=self.scratch, day=day)
+        return impact.run(self.graph, args["code_paths"], args.get("hops", 3), repo, root=self.scratch, day=day, boxes=self.boxes)
 
     def check(self, args: dict) -> dict:
         given = [k for k in ("changed", "base") if k in args]
@@ -225,7 +227,7 @@ class Tools:
                        else [inside_root(self.root, raw) for raw in args["changed"]])
             day = rules.today(args.get("today"))
             return check.run(self.graph, changed, self.root, args.get("reviewers", []), base=args.get("base"),
-                             sandbox_root=self.scratch, day=day, warn_days=args.get("warn_days", rules.WARN_DAYS))
+                             sandbox_root=self.scratch, day=day, warn_days=args.get("warn_days", rules.WARN_DAYS), boxes=self.boxes)
         except Refused:
             raise
         except ValueError as e:
@@ -233,8 +235,7 @@ class Tools:
 
     def paths(self, args: dict) -> dict:
         cypher = query("paths_between", hops=args.get("hops", 4), limit=args.get("limit", 10))
-        with sandbox(self.scratch) as box:
-            counts = box.load(self.graph)
+        with loaded(self.boxes, ("snapshot", False), lambda: self.graph, self.scratch) as (box, counts, _):
             rows = box.query(cypher, {"source": args["source"], "target": args["target"]})
         return {"loaded": counts, "paths": rows}
 
@@ -249,8 +250,13 @@ class Tools:
         lock_text = read_under(self.root, args["lockfile"])
         name = PurePosixPath(args["lockfile"]).name
         siblings = self.siblings(args["lockfile"], lock_text, name)
+        reuse = None
+        if self.osv_cache is not None:
+            reuse = (hashlib.sha256(lock_text.encode("utf-8", "surrogatepass")).hexdigest(),
+                     hashlib.sha256(json.dumps(siblings, sort_keys=True).encode("utf-8", "surrogatepass")).hexdigest())
         return audit.run(self.graph, lock_text, args["repo"], args.get("depth", 8), advisories=advisories, root=self.scratch,
-                         filename=name, siblings=siblings, day=day, warn_days=args.get("warn_days", rules.WARN_DAYS))
+                         filename=name, siblings=siblings, day=day, warn_days=args.get("warn_days", rules.WARN_DAYS),
+                         boxes=self.boxes, reuse=reuse)
 
     def siblings(self, raw: str, text: str, name: str) -> dict[str, str]:
         parent = PurePosixPath(raw).parent
@@ -395,7 +401,11 @@ class Live:
                 seen = stamp_of(held.snapshot)
                 if seen == held.stamp:
                     return held, False, None
-                self.tools = replace(held, graph=co.load(held.snapshot.read_text(encoding="utf-8")), schema="", stamp=seen)
+                graph = co.load(held.snapshot.read_text(encoding="utf-8"))
+                fresh = Boxes(held.boxes.root, held.boxes.limits, held.boxes.size) if held.boxes is not None else None
+                self.tools = replace(held, graph=graph, schema="", stamp=seen, boxes=fresh)
+                if held.boxes is not None:
+                    held.boxes.close()
             except Exception as e:
                 return held, False, f"{type(e).__name__}: {e}"
             self.reloads += 1
@@ -490,7 +500,7 @@ def main(tools: Tools) -> int:
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, on_signal(scratch))
     try:
-        anyio.run(stdio, build(replace(tools, scratch=scratch)))
+        anyio.run(stdio, build(replace(tools, scratch=scratch, boxes=Boxes(scratch))))
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
     leave(scratch, 0)
