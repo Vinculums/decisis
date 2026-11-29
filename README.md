@@ -199,7 +199,7 @@ jobs:
           fail-on-violation: false
 ```
 
-It is on the Marketplace as [decisis check](https://github.com/marketplace/actions/decisis-check). The decisions come from the pull request's base commit, so editing a decision file does not change the pull request's own verdict; guard the workflow and the decision files with CODEOWNERS and make the check required. The comment's footer holds one factual line, for example `Checked with decisis 0.5.2 (0 LLM calls · deterministic graph check · pull request reviews from api.github.com · digest: …)`, that says what the run fetched and gives a digest of the result; `signature: false` leaves it out, as `--no-signature` does for `check` and `audit` with `--format html`. [Inputs, permissions, fork handling and the trust model](https://github.com/Vinculums/decisis/blob/main/docs/action.md).
+It is on the Marketplace as [decisis check](https://github.com/marketplace/actions/decisis-check). The decisions come from the pull request's base commit, so editing a decision file does not change the pull request's own verdict; guard the workflow and the decision files with CODEOWNERS and make the check required. The comment's footer holds one factual line, for example `Checked with decisis 0.5.3 (0 LLM calls · deterministic graph check · pull request reviews from api.github.com · digest: …)`, that says what the run fetched and gives a digest of the result; `signature: false` leaves it out, as `--no-signature` does for `check` and `audit` with `--format html`. [Inputs, permissions, fork handling and the trust model](https://github.com/Vinculums/decisis/blob/main/docs/action.md).
 
 ## AI agents: skill and MCP
 
@@ -277,6 +277,16 @@ as flat records, and C queries them in a Relate graph. Against B, C is better on
 8 of 30 tasks from five open-source repositories, and worse on none. The gain is where a connection
 spans sources, such as a vulnerable package three to seven hops from the repository.
 [The numbers and their caveats](https://github.com/Vinculums/decisis/blob/main/docs/benchmark.md).
+
+## How fast is it?
+
+On the held-out npm repositories, `decisis audit`, osv-scanner and npm audit each find every expected advisory,
+and `decisis audit` reports the same advisories as osv-scanner. It is the only one of the three that gives the
+dependency path from the repository to each affected package and joins it to the decisions it breaks. On a
+1,679-package lockfile it takes 0.8 s with an OSV cache and about 9 s asking OSV live; osv-scanner takes 3.8 to
+6.5 s and npm audit 1.4 s. On synthetic graphs, `audit` takes 4.6 s and
+241 MB at 10,000 nodes and about a minute and 2.3 GB at 100,000; `impact` and `check` take about half that.
+[Both benchmarks, how they were run and how to rerun them](https://github.com/Vinculums/decisis/blob/main/docs/benchmark.md#speed-against-other-advisory-scanners).
 
 [What is tested, and what is not built yet](https://github.com/Vinculums/decisis/blob/main/docs/status.md).
 

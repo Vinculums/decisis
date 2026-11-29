@@ -135,3 +135,61 @@ won for a reason other than the graph:
 - **Small and hand-mapped.** Five repositories, two of them npm (the Go repositories have impact tasks only,
   because B and the coverage check read npm lockfiles only), and one person's reading of which ADR governs
   which path.
+
+## Speed against other advisory scanners
+
+```
+python3 bench/tools/run.py --osv-scanner /path/to/osv-scanner
+```
+
+The tools are scored on the ten held-out audit tasks above, which were written down before any tool was run:
+decisis 0.5.3, [osv-scanner](https://github.com/google/osv-scanner) 2.7.1 and npm audit 10.9.4, each on the
+same `package-lock.json`. Each figure is the median of three runs on one shared 16-core Linux server.
+
+| Repository | Tool | Time | Expected advisories found | Path from the repository to the package | Package and advisory pairs reported |
+|---|---|---|---|---|---|
+| karma-sabarivka-reporter (1,679 packages) | decisis audit, OSV cache | 0.8 s | 9/9 | 7/7 | 204 |
+| | decisis audit, live OSV | 9.0 s | 9/9 | 7/7 | 204 |
+| | osv-scanner | 3.8 to 6.5 s | 9/9 | 0/7 | 204 |
+| | npm audit | 1.4 s | 9/9 | 0/7 | 210 |
+| supabase-multitenant (709 packages) | decisis audit, OSV cache | 0.6 s | 5/5 | 3/3 | 110 |
+| | decisis audit, live OSV | 6.0 to 14.3 s | 5/5 | 3/3 | 110 |
+| | osv-scanner | 2.8 to 4.5 s | 5/5 | 0/3 | 110 |
+| | npm audit | 5.5 s | 5/5 | 0/3 | 114 |
+
+- **Every tool finds every expected advisory.** decisis and osv-scanner, which both read OSV, report the same
+  package and advisory pairs. npm audit reads the GitHub advisory database's own version ranges and reports 6 and
+  4 pairs more. For two of them, ajv 6.12.6 with GHSA-v88g-cgmw-v5xw and ws 7.4.6 with GHSA-58qx-3vcg-4xpx, OSV
+  lists the installed version as outside the affected range; the script prints all of them.
+- **What comes with each finding differs.** decisis gives
+  the chain of dependencies from the repository to the affected package. osv-scanner gives the package and whether
+  it is a dev dependency, and npm audit gives the `node_modules` location and the packages it affects. Neither of
+  those names the chain, so neither scores on the path column.
+- **Only decisis judges decisions.** It also joins each finding to the decisions that govern the repository and
+  reports which rules it breaks. The other two tools do not read decisions, so this table cannot compare that part.
+- **Network time.** A live run asks OSV once per 500 packages and then fetches each advisory record, 16 at a time.
+  Network time dominates, so a live run varies between runs; the ranges are the lowest and highest medians of the
+  separate runs. With `--osv-cache`, decisis does not touch the network.
+
+## Speed on larger graphs
+
+```
+python3 bench/scale/run.py
+```
+
+`bench/scale/gen.py` writes a synthetic snapshot, npm lockfile and OSV cache, and composes the audit graph. Of the
+nodes, 60% are packages in an eight-level dependency graph with three dependencies each (10% of them dev), 15%
+are decisions, 15% concepts and 8% records, and 3% of the packages carry an advisory. `audit` runs on the
+snapshot and lockfile; `impact`, `check` and `paths` run on the composed graph. Each figure is the median of three
+runs (one run from 50,000 nodes), with the peak memory of the command, on the same server.
+
+| Graph | `audit` | `impact` | `check` | `paths` |
+|---|---|---|---|---|
+| 1,000 nodes | 0.6 s, 67 MB | 0.35 s, 60 MB | 0.37 s, 60 MB | 0.4 s, 59 MB |
+| 10,000 nodes | 4.6 s, 241 MB | 2.3 s, 184 MB | 2.3 s, 184 MB | 2.6 s, 202 MB |
+| 50,000 nodes | 27 s, 768 MB | 12.6 s, 594 MB | 12.3 s, 594 MB | 16.2 s, 749 MB |
+| 100,000 nodes | 61 s, 2.3 GB | 28 s, 801 MB | 27 s, 801 MB | 35 s, 1.2 GB |
+
+Most of the time goes to loading the graph into Relate. The queries themselves take milliseconds to a few
+seconds: shipped and dev dependency paths use Relate's breadth-first search (see [commands](commands.md#saved-graphs-and-vaults)).
+The default caps are 50,000 nodes and 250,000 edges; raise them with `--max-nodes` and `--max-edges`.
