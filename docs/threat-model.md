@@ -94,7 +94,8 @@ each advisory keeps its source URL and a SHA-256 of the record that was read, an
 carries them. `--osv-cache` replays a saved set of advisories and refuses the network.
 
 **Outbound requests to OSV.** `audit` and `propose` send OSV queries to `https://api.osv.dev`, a batch query of
-at most 500 packages at a time and then one request per advisory record, at most 16 at once. When the
+at most 500 packages at a time and then one request per advisory record, at most 32 at once, each
+tried again at most three times on HTTP 429, a 5xx reply, a reset connection or a timeout. When the
 inventory has GitHub Actions packages they also download, once per run, OSV's export of GitHub Actions
 records from `https://osv-vulnerabilities.storage.googleapis.com/GitHub%20Actions/all.zip`, run by the
 same OSV project, to learn the spelling OSV stores for each action name. The download is cut off at
@@ -123,9 +124,9 @@ changed path with `..`, an absolute path, a backslash or a control character, or
 runs through the hardened helper and timeout of `check --base`. A snapshot file that changes and fails to
 load leaves the previous snapshot in use, and the reply says so. `audit` reads a
 lockfile only when its resolved path, after symlinks, lies under `--root`, and uses the network only with
-`--allow-network` and no `--osv-cache`. Each call builds and deletes its own sandbox inside one private
+`--allow-network` and no `--osv-cache`. The sandboxes the calls load are kept for reuse, at most eight, inside one private
 `decisis-serve-<32 hex>` directory, which the server removes on SIGTERM, SIGINT or the end of stdin, even while a
-call is still running; that directory records its owner like a task directory, so after a SIGKILL the
+call is still running, and drops them when the snapshot changes; that directory records its owner like a task directory, so after a SIGKILL the
 cleanup above removes it with the sandboxes inside. (`src/decisis/serve.py`; `test_a_write_shaped_request_is_refused_and_nothing_is_written`,
 `test_a_server_stopped_during_a_slow_call_leaves_no_sandbox`,
 `test_gc_removes_the_directory_of_a_server_killed_with_sigkill_and_keeps_a_live_one`,
