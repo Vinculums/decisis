@@ -143,17 +143,17 @@ python3 bench/tools/run.py --osv-scanner /path/to/osv-scanner
 ```
 
 The tools are scored on the ten held-out audit tasks above, which were written down before any tool was run:
-decisis 0.5.3, [osv-scanner](https://github.com/google/osv-scanner) 2.7.1 and npm audit 10.9.4, each on the
+decisis 0.5.4, [osv-scanner](https://github.com/google/osv-scanner) 2.7.1 and npm audit 10.9.4, each on the
 same `package-lock.json`. Each figure is the median of three runs on one shared 16-core Linux server.
 
 | Repository | Tool | Time | Expected advisories found | Path from the repository to the package | Package and advisory pairs reported |
 |---|---|---|---|---|---|
 | karma-sabarivka-reporter (1,679 packages) | decisis audit, OSV cache | 0.8 s | 9/9 | 7/7 | 204 |
-| | decisis audit, live OSV | 9.0 s | 9/9 | 7/7 | 204 |
+| | decisis audit, live OSV | 6.4 to 6.9 s | 9/9 | 7/7 | 204 |
 | | osv-scanner | 3.8 to 6.5 s | 9/9 | 0/7 | 204 |
 | | npm audit | 1.4 s | 9/9 | 0/7 | 210 |
 | supabase-multitenant (709 packages) | decisis audit, OSV cache | 0.6 s | 5/5 | 3/3 | 110 |
-| | decisis audit, live OSV | 6.0 to 14.3 s | 5/5 | 3/3 | 110 |
+| | decisis audit, live OSV | 4.4 to 4.6 s | 5/5 | 3/3 | 110 |
 | | osv-scanner | 2.8 to 4.5 s | 5/5 | 0/3 | 110 |
 | | npm audit | 5.5 s | 5/5 | 0/3 | 114 |
 
@@ -167,9 +167,10 @@ same `package-lock.json`. Each figure is the median of three runs on one shared 
   those names the chain, so neither scores on the path column.
 - **Only decisis judges decisions.** It also joins each finding to the decisions that govern the repository and
   reports which rules it breaks. The other two tools do not read decisions, so this table cannot compare that part.
-- **Network time.** A live run asks OSV once per 500 packages and then fetches each advisory record, 16 at a time.
+- **Network time.** A live run asks OSV once per 500 packages and then fetches each advisory record, 32 at a time.
   Network time dominates, so a live run varies between runs; the ranges are the lowest and highest medians of the
-  separate runs. With `--osv-cache`, decisis does not touch the network.
+  separate runs. With `--osv-cache`, decisis does not touch the network, and `--save-osv-cache` writes such a file
+  from a live run.
 
 ## Speed on larger graphs
 

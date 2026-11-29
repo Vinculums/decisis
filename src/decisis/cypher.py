@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from pathlib import Path
 
-from .sandbox import STORE_SUFFIX, Limits, NotReadOnly, Subgraph, _flat, _label, query_store, sandbox, store_size
+from .sandbox import STORE_SUFFIX, Limits, NotReadOnly, Subgraph, _flat, _label, loaded, query_store, store_size
 
 MAX_ROWS = 500
 MAX_BYTES = 1024 * 1024
@@ -162,10 +162,9 @@ def format_report(loaded: dict | None, page: dict, store: Path | None = None) ->
 
 
 def run(graph: Subgraph, text: str, params: dict | None = None, root=None, limits: Limits | None = None,
-        profile: bool = False, fulltext: bool = False) -> dict:
+        profile: bool = False, fulltext: bool = False, boxes=None) -> dict:
     check(text)
-    with sandbox(root, limits) as box:
-        counts = box.load(graph, fulltext=fulltext)
+    with loaded(boxes, ("snapshot", fulltext), lambda: graph, root, limits, fulltext=fulltext) as (box, counts, _):
         page = box.page(text, params or {}, MAX_ROWS, MAX_BYTES, profile=profile)
     return format_report(counts, page)
 

@@ -316,12 +316,16 @@ def expiring(findings: list[dict], day: datetime.date, warn_days: int) -> list[d
 SHIPPED_STEP = "DECISIS_SHIPPED_STEP"
 
 
-@contextmanager
-def shipped_steps(box, graph: Subgraph):
+def add_shipped_steps(box, graph: Subgraph) -> None:
     if any(e["type"] == SHIPPED_STEP for e in graph.edges):
         raise ValueError(f"the graph already has {SHIPPED_STEP} edges, the type audit derives for shipped dependency steps; "
                          "rename that edge type in the snapshot")
     box.write(query("shipped_steps"))
+
+
+@contextmanager
+def shipped_steps(box, graph: Subgraph):
+    add_shipped_steps(box, graph)
     try:
         yield
     finally:
@@ -336,21 +340,28 @@ def advisory_paths(box, repo: str, depth: int) -> list[dict]:
 
 
 def analyze(box, graph: Subgraph, repo: str, depth: int = 8, day: datetime.date | None = None,
-            warn_days: int = rules.WARN_DAYS) -> dict:
+            warn_days: int = rules.WARN_DAYS, counts: dict | None = None) -> dict:
     if not 1 <= depth <= MAX_DEPTH:
         raise ValueError(f"depth must be between 1 and {MAX_DEPTH}")
-    counts = box.load(graph)
     day = day or rules.today()
-    with shipped_steps(box, graph):
-        rows = advisory_paths(box, repo, depth)
-        decisions = governing(box, graph, repo, day)
-        findings = ordered(verify(rows, graph, decisions, day) + package_findings(graph, decisions, repo, depth, day, box=box))
+    if counts is None:
+        counts = box.load(graph)
+        with shipped_steps(box, graph):
+            decisions, findings = judge(box, graph, repo, depth, day)
+    else:
+        decisions, findings = judge(box, graph, repo, depth, day)
     summary = {s: sum(1 for f in findings if f["status"] == s) for s in ("affected", "unresolved", "not_affected")}
     soon = expiring(findings, day, warn_days)
     return {"meta": graph.meta, "loaded": counts, "today": day.isoformat(), "governing": decisions, "summary": summary,
             "violations": counted(findings, "violated"), "waived": counted(findings, rules.WAIVED), "findings": findings,
             "unresolved_packages": unresolved_packages(graph), "inventory_notes": inventory_notes(graph, repo),
             **problems_of(graph, decisions, repo, day), **({rules.EXPIRING: soon} if soon else {})}
+
+
+def judge(box, graph: Subgraph, repo: str, depth: int, day: datetime.date) -> tuple[list[dict], list[dict]]:
+    rows = advisory_paths(box, repo, depth)
+    decisions = governing(box, graph, repo, day)
+    return decisions, ordered(verify(rows, graph, decisions, day) + package_findings(graph, decisions, repo, depth, day, box=box))
 
 
 def problems_of(graph: Subgraph, decisions: list[dict], repo: str, day: datetime.date | None = None) -> dict:
@@ -372,15 +383,20 @@ def run(vinc: Subgraph, lock_text: str, repo: str, depth: int = 8, advisories=ex
         limits: Limits | None = None, filename: str = "package-lock.json", siblings: dict[str, str] | None = None,
         root=None, day: datetime.date | None = None, warn_days: int = rules.WARN_DAYS,
         keep_graph: Path | None = None, export_vault: Path | None = None, force_vault: bool = False,
-        force_graph: bool = False, inputs: tuple[Path, ...] = ()) -> dict:
+        force_graph: bool = False, inputs: tuple[Path, ...] = (), boxes=None, reuse: tuple | None = None) -> dict:
     day = day or rules.today()
     if export_vault is not None:
         vault.check_target(export_vault, force_vault, inputs)
-    graph = compose(vinc, lock_text, repo, advisories, filename, siblings, day)
-    if export_vault is not None:
-        vault.check_graph(graph)
-    with sandbox(root, limits, keep_graph=keep_graph, force=force_graph) as box:
-        report = analyze(box, graph, repo, depth, day, warn_days)
+    build = lambda: compose(vinc, lock_text, repo, advisories, filename, siblings, day)
+    if boxes is not None and reuse is not None and keep_graph is None and export_vault is None:
+        with boxes.use(("audit", repo, filename, day.isoformat(), *reuse), build, after=add_shipped_steps) as (box, counts, graph):
+            report = analyze(box, graph, repo, depth, day, warn_days, counts=counts)
+    else:
+        graph = build()
+        if export_vault is not None:
+            vault.check_graph(graph)
+        with sandbox(root, limits, keep_graph=keep_graph, force=force_graph) as box:
+            report = analyze(box, graph, repo, depth, day, warn_days)
     extra = [n for n in inventory.notes(lock_text, filename) if n not in report["inventory_notes"]]
     out = {**report, "inventory_notes": report["inventory_notes"] + extra}
     if keep_graph is not None:

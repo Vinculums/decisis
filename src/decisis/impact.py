@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from . import cycles, rules
 from .queries import load as query
-from .sandbox import Limits, LoadMismatch, Subgraph, sandbox
+from .sandbox import Limits, LoadMismatch, Subgraph, loaded
 
 GOVERNING = ["decision", "record"]
 KIND_ORDER = {"decision": 0, "record": 1, "concept": 2}
@@ -166,7 +166,7 @@ def collect(rows: list[dict], graph: Subgraph, path: str, repo: str | None = Non
 
 
 def run(graph: Subgraph, paths: list[str], hops: int = 3, repo: str | None = None, root=None, limits: Limits | None = None,
-        day: datetime.date | None = None, keep_graph=None, force_graph: bool = False) -> dict:
+        day: datetime.date | None = None, keep_graph=None, force_graph: bool = False, boxes=None) -> dict:
     if not 0 <= hops <= MAX_HOPS:
         raise ValueError(f"hops must be between 0 and {MAX_HOPS}")
     wanted = []
@@ -181,8 +181,8 @@ def run(graph: Subgraph, paths: list[str], hops: int = 3, repo: str | None = Non
     day = day or rules.today()
     replaced = superseded_by(graph)
     closed = closed_by(graph, day, replaced)
-    with sandbox(root, limits, keep_graph=keep_graph, force=force_graph) as box:
-        counts = box.load(Subgraph(prepared.nodes, governance_edges(prepared), prepared.meta))
+    build = lambda: Subgraph(prepared.nodes, governance_edges(prepared), prepared.meta)
+    with loaded(boxes, ("impact", repo), build, root, limits, keep_graph=keep_graph, force=force_graph) as (box, counts, _):
         for raw, p in wanted:
             rows = [from_anchor(r) for r in box.query(cypher, {"path": p, "dir": p + "/", "kinds": GOVERNING})]
             results.append(split_superseded({"path": raw, "matched_as": p}, collect(rows, prepared, p, repo), replaced, closed))

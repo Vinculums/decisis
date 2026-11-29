@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 
 from .impact import refs_of
-from .sandbox import FULLTEXT_INDEX, Limits, Subgraph, _label, sandbox
+from .sandbox import FULLTEXT_INDEX, Limits, Subgraph, _label, loaded
 
 MAX_QUERY = 512
 MAX_LIMIT = 100
@@ -51,7 +51,7 @@ def indexed(graph: Subgraph) -> Subgraph:
 
 
 def run(graph: Subgraph, text: str, limit: int = DEFAULT_LIMIT, kinds: list[str] | None = None,
-        root=None, limits: Limits | None = None) -> dict:
+        root=None, limits: Limits | None = None, boxes=None) -> dict:
     cleaned = text.strip()
     if not cleaned:
         raise ValueError("search query must not be empty")
@@ -71,8 +71,7 @@ def run(graph: Subgraph, text: str, limit: int = DEFAULT_LIMIT, kinds: list[str]
     cypher = (f"CALL db.index.fulltext.queryNodes('{FULLTEXT_INDEX}', $q) YIELD node, score "
               "WHERE any(l IN labels(node) WHERE l IN $labels) "
               "RETURN node.id AS id, score ORDER BY score DESC, id LIMIT $cap")
-    with sandbox(root, limits) as box:
-        counts = box.load(indexed(graph), fulltext=True)
+    with loaded(boxes, ("search",), lambda: indexed(graph), root, limits, fulltext=True) as (box, counts, _):
         rows = box.query(cypher, {"q": searched, "labels": labels, "cap": limit + 1})
     more = len(rows) > limit
     matches = []

@@ -5,7 +5,7 @@ The README has the table of commands. This page has the flags, the limits and th
 ## Flags
 
 Useful flags: `init --repo-dir DIR --repo NAME --adr-dir DIR --suggest-refs --patch FILE`, `new-adr --adr-dir DIR --code-ref PATH --rule JSON --date DATE`, `init --github OWNER/REPO --label NAME --since DATE --limit N`, `impact --hops N --today DATE --keep-graph FILE --force --format text`, `check --repo-dir DIR --reviewers HANDLE... --fail-on-unresolved --warn-days N --no-signature --keep-graph FILE --force --format text`, `paths --hops N --limit N --keep-graph FILE --force`,
-`audit --osv-cache FILE --depth N --root DIR --warn-days N --no-signature --keep-graph FILE --export-vault DIR --force`, `query --param KEY=VALUE --profile`, `search --kind KIND --limit N --format text`, `export-vault --out DIR --lockfile FILE --repo NAME --osv-cache FILE --force`, `propose --osv-cache FILE --depth N` (give `propose` the same inputs and depth as the audit),
+`audit --osv-cache FILE --save-osv-cache FILE --depth N --root DIR --warn-days N --no-signature --keep-graph FILE --export-vault DIR --force`, `query --param KEY=VALUE --profile`, `search --kind KIND --limit N --format text`, `export-vault --out DIR --lockfile FILE --repo NAME --osv-cache FILE --force`, `propose --osv-cache FILE --depth N` (give `propose` the same inputs and depth as the audit),
 `serve --osv-cache FILE --allow-network --root DIR`, `gc --root DIR --grace SECONDS`.
 
 ## Limits
@@ -27,6 +27,15 @@ The graph is loaded in transactions of at most about 8 MiB of rows each, so a gr
 fits Relate's limit of 64 MiB per committed record; a graph whose rows stay under 8 MiB is still one transaction. A
 load that fails part way leaves nothing behind, because the task directory, and for a vault the new directory, is
 removed.
+
+## Live OSV
+
+Without `--osv-cache`, `audit` and `propose` ask api.osv.dev: a batch query of at most 500 packages, then the
+advisory records, 32 at a time. A request that gets HTTP 429 or a 5xx reply, or whose connection is reset or times
+out, is tried again up to three times, after 0.5, 1 and 2 seconds or after the reply's `Retry-After`, at most 10
+seconds. `audit --save-osv-cache FILE` writes what the live run fetched in the `--osv-cache` format, so a later
+run reads the same advisories offline; an existing file is replaced only with `--force`, and it cannot be combined
+with `--osv-cache`.
 
 ## Saved graphs and vaults
 
@@ -122,7 +131,7 @@ The HTML page is one file with inline styles only: no scripts, fonts or network 
 offline. Its only links are the sources of the findings and, in the signature, this repository.
 
 `check --format html` and `audit --format html` end with one line that says what the run did, for example
-`Audited locally with decisis 0.5.3 (0 LLM calls · deterministic graph check · digest: 599582f5f4f7)`:
+`Audited locally with decisis 0.5.4 (0 LLM calls · deterministic graph check · digest: 599582f5f4f7)`:
 `locally` only when the run contacted no host, otherwise what it fetched and from where, and a digest of the
 result that is the same for the same inputs. [The signature](data-model.md#the-signature) defines each part.
 `--no-signature` leaves the line out of the page and changes nothing else; no other format has the line.

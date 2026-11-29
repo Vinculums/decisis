@@ -32,7 +32,8 @@ directory that is, so each section names what its documentation says and what to
 The server has no tool that writes, proposes or commits; `check` only reads files and
 runs `git diff`. The tools take the same
 bounds as the commands (`hops` 0 to 6 for `impact`, 1 to 6 for `paths`, `limit` 1 to 100; `audit` takes
-`depth` 1 to 16), refuse a code path outside the repository, and build and delete a sandbox for each call.
+`depth` 1 to 16), and refuse a code path outside the repository. The server keeps the graphs it loads and reuses them on later calls: one for the snapshot (`paths` and `query`), one for `search`, one per repository for `impact` and `check`, and, when the server has an `--osv-cache`, one per lockfile for `audit`. It keeps at most eight and drops the one used least recently; a graph a call is still using is removed when that call ends. A changed snapshot drops all of them. With live OSV, `audit` builds a new graph each time so that new advisories are seen. On a 10,000-node graph a repeated
+`impact`, `paths`, `query` or `search` call takes under 0.1 s instead of about 0.5 s, and a repeated `audit` about 1.2 s instead of 5 s.
 `audit` takes the lockfile path as an argument and reads it only under `--root` (default: the current
 directory), after following symlinks. It reads advisories from `--osv-cache`; without a cache it asks
 api.osv.dev only when the server was started with `--allow-network`, and otherwise returns an error.
