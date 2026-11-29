@@ -260,6 +260,9 @@ def suggest(index: Index, body: str, base: str = "") -> Suggested:
             if len(paths) > MAX_MATCHES:
                 found.skipped.setdefault(token, f"`{token}` matches {count(paths)}, more than {MAX_MATCHES}")
                 continue
+            if "/" not in token and len(paths) > 1:
+                found.skipped.setdefault(token, f"`{token}` names no directory and matches {count(paths)}, so which one is meant is not known")
+                continue
             for p in paths:
                 if utf8(p):
                     found.refs.setdefault(index.ref(p), sentence)

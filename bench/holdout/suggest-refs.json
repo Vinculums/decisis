@@ -88,22 +88,12 @@
    "repo": "turtles",
    "repository": "rancher/turtles",
    "commit": "be75f9a24befacfb5b1c571fb410a2e218f1f45e",
-   "suggested": 6,
+   "suggested": 4,
    "mapped": 3,
    "matched": 2,
-   "precision": 0.333,
+   "precision": 0.5,
    "recall": 0.667,
    "not_in_mapping": [
-    {
-     "adr": "docs/adr/0009-publish-chart-to-rancher-charts.md",
-     "path": "charts/rancher-turtles-providers/Chart.yaml",
-     "sentence": "`cert-manager` defines a `kubeVersion` field in `Chart.yaml` which would force us to annotate the chart."
-    },
-    {
-     "adr": "docs/adr/0009-publish-chart-to-rancher-charts.md",
-     "path": "charts/rancher-turtles/Chart.yaml",
-     "sentence": "`cert-manager` defines a `kubeVersion` field in `Chart.yaml` which would force us to annotate the chart."
-    },
     {
      "adr": "docs/adr/0011-v1-to-v3-migration.md",
      "path": "api/rancher/management/v3",
@@ -122,16 +112,21 @@
      "in_repository": false
     }
    ],
-   "skipped_tokens": []
+   "skipped_tokens": [
+    {
+     "adr": "docs/adr/0009-publish-chart-to-rancher-charts.md",
+     "reason": "`Chart.yaml` names no directory and matches 2 paths, so which one is meant is not known; it is not suggested as a code ref"
+    }
+   ]
   },
   {
    "repo": "weave-gitops",
    "repository": "weaveworks/weave-gitops",
    "commit": "936e848c4e001355fccdfee61c0d54e4a9917183",
-   "suggested": 17,
+   "suggested": 12,
    "mapped": 13,
    "matched": 9,
-   "precision": 0.529,
+   "precision": 0.75,
    "recall": 0.692,
    "not_in_mapping": [
     {
@@ -148,31 +143,6 @@
      "adr": "doc/adr/0007-embedding-weave-gitops-core.md",
      "path": "ui/components/Timestamp.tsx",
      "sentence": "import _Timestamp from \"./components/Timestamp.tsx\";"
-    },
-    {
-     "adr": "doc/adr/0007-embedding-weave-gitops-core.md",
-     "path": "website/src/components/CoreFeatures/index.js",
-     "sentence": "The Weave GitOps Core repository will contain an `index.js` file that will define the public API for including WeGO UI components in other projects."
-    },
-    {
-     "adr": "doc/adr/0007-embedding-weave-gitops-core.md",
-     "path": "website/src/components/EnterpriseFeatures/index.js",
-     "sentence": "The Weave GitOps Core repository will contain an `index.js` file that will define the public API for including WeGO UI components in other projects."
-    },
-    {
-     "adr": "doc/adr/0007-embedding-weave-gitops-core.md",
-     "path": "website/src/components/HomepageFeatures/index.js",
-     "sentence": "The Weave GitOps Core repository will contain an `index.js` file that will define the public API for including WeGO UI components in other projects."
-    },
-    {
-     "adr": "doc/adr/0007-embedding-weave-gitops-core.md",
-     "path": "website/src/pages/archives/index.js",
-     "sentence": "The Weave GitOps Core repository will contain an `index.js` file that will define the public API for including WeGO UI components in other projects."
-    },
-    {
-     "adr": "doc/adr/0007-embedding-weave-gitops-core.md",
-     "path": "website/src/pages/index.js",
-     "sentence": "The Weave GitOps Core repository will contain an `index.js` file that will define the public API for including WeGO UI components in other projects."
     }
    ],
    "not_suggested": [
@@ -197,15 +167,20 @@
      "in_repository": false
     }
    ],
-   "skipped_tokens": []
+   "skipped_tokens": [
+    {
+     "adr": "doc/adr/0007-embedding-weave-gitops-core.md",
+     "reason": "`index.js` names no directory and matches 5 paths, so which one is meant is not known; it is not suggested as a code ref"
+    }
+   ]
   }
  ],
  "total": {
   "repo": "total",
-  "suggested": 45,
+  "suggested": 38,
   "mapped": 36,
   "matched": 28,
-  "precision": 0.622,
+  "precision": 0.737,
   "recall": 0.778
  }
 }

@@ -1,0 +1,133 @@
+{
+ "tool": "decisis init --suggest-refs",
+ "repositories": [
+  {
+   "repo": "backstage",
+   "repository": "backstage/backstage",
+   "commit": "3e7b88dd5439be33672b146831f49c8d5a98b3da",
+   "suggested": 7,
+   "mapped": 10,
+   "matched": 6,
+   "precision": 0.857,
+   "recall": 0.6,
+   "not_in_mapping": [
+    {
+     "adr": "docs/architecture-decisions/adr007-use-msw-to-mock-service-requests.md",
+     "path": "packages/catalog-client/src/CatalogClient.test.ts",
+     "sentence": "and in a more real life scenario, taken from [CatalogClient.test.ts](https://github.com/backstage/backstage/blob/f3245c4f8f0b6b2625c4a6d5d50161b612fb4757/plugins/catalog/src/api/CatalogClient.test.ts)"
+    }
+   ],
+   "not_suggested": [
+    {
+     "adr": "docs/architecture-decisions/adr005-catalog-core-entities.md",
+     "path": "docs/assets/architecture-decisions/catalog-core-entities.png",
+     "in_repository": true
+    },
+    {
+     "adr": "docs/architecture-decisions/adr007-use-msw-to-mock-service-requests.md",
+     "path": "plugins/catalog/src/api/CatalogClient.test.ts",
+     "in_repository": false
+    },
+    {
+     "adr": "docs/architecture-decisions/adr011-plugin-package-structure.md",
+     "path": "packages/techdocs-common",
+     "in_repository": false
+    },
+    {
+     "adr": "docs/architecture-decisions/adr011-plugin-package-structure.md",
+     "path": "plugins/x*",
+     "in_repository": false
+    }
+   ]
+  },
+  {
+   "repo": "govuk-infrastructure",
+   "repository": "alphagov/govuk-infrastructure",
+   "commit": "a2eca05c000d2de04ff07e28b6e45c4485c9123b",
+   "suggested": 1,
+   "mapped": 2,
+   "matched": 1,
+   "precision": 1.0,
+   "recall": 0.5,
+   "not_in_mapping": [],
+   "not_suggested": [
+    {
+     "adr": "docs/architecture/decisions/0018-use-concourse-ci.md",
+     "path": "docs/img/adr-0018-existing-cicd.png",
+     "in_repository": true
+    }
+   ]
+  },
+  {
+   "repo": "log4brains",
+   "repository": "thomvaill/log4brains",
+   "commit": "17e32021a8c5130386f17e921d4efa6da7709a66",
+   "suggested": 3,
+   "mapped": 1,
+   "matched": 0,
+   "precision": 0.0,
+   "recall": 0.0,
+   "not_in_mapping": [
+    {
+     "adr": "docs/adr/20210113-distribute-log4brains-as-a-global-npm-package.md",
+     "path": "package.json",
+     "sentence": "And creates custom entries in `package.json`'s `scripts` section:"
+    },
+    {
+     "adr": "docs/adr/20210113-distribute-log4brains-as-a-global-npm-package.md",
+     "path": "scripts",
+     "sentence": "And creates custom entries in `package.json`'s `scripts` section:"
+    },
+    {
+     "adr": "docs/adr/20240926-transition-to-simplified-git-flow.md",
+     "path": "CONTRIBUTING.md",
+     "sentence": "Core Maintainers, see [CONTRIBUTING.md](CONTRIBUTING.md))."
+    }
+   ],
+   "not_suggested": [
+    {
+     "adr": "docs/adr/20240926-transition-to-simplified-git-flow.md",
+     "path": "docs/adr/CONTRIBUTING.md",
+     "in_repository": false
+    }
+   ]
+  },
+  {
+   "repo": "modernisation-platform",
+   "repository": "ministryofjustice/modernisation-platform",
+   "commit": "51fc1674682b9725776962c3768c4893dd1a4c97",
+   "suggested": 14,
+   "mapped": 15,
+   "matched": 13,
+   "precision": 0.929,
+   "recall": 0.867,
+   "not_in_mapping": [
+    {
+     "adr": "architecture-decision-record/0020-how-we-create-and-maintain-documentation.md",
+     "path": "scripts/internal/get-security-hub-findings/README.MD",
+     "sentence": "Guidance or documentation directly relating to code should be stored in a `README.MD` next to the code."
+    }
+   ],
+   "not_suggested": [
+    {
+     "adr": "architecture-decision-record/0017-monitoring-and-alerting.md",
+     "path": "architecture-decision-record/images/monitoring-and-alerting.png",
+     "in_repository": true
+    },
+    {
+     "adr": "architecture-decision-record/0035-terraform-workspaces.md",
+     "path": "terraform/github",
+     "in_repository": false
+    }
+   ]
+  }
+ ],
+ "total": {
+  "repo": "total",
+  "suggested": 25,
+  "mapped": 28,
+  "matched": 20,
+  "precision": 0.8,
+  "recall": 0.714
+ }
+}
