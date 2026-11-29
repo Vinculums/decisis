@@ -330,11 +330,19 @@ def check_output_file(dest: Path, force: bool, inputs: tuple[Path, ...], flag: s
         raise ValueError(f"{flag} {dest} already exists; pass --force to replace it")
 
 
-def write_new(dest: Path, text: str) -> None:
+def write_new(dest: Path, text: str, force: bool, flag: str) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
-    part = dest.parent / f".{dest.name}.part"
-    part.write_text(text, encoding="utf-8")
-    os.replace(part, dest)
+    part = dest.parent / f".{dest.name}.{os.urandom(16).hex()}.part"
+    fd = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o644)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        if force:
+            os.replace(part, dest)
+        else:
+            sb._place_new(part, dest, flag)
+    finally:
+        part.unlink(missing_ok=True)
 
 
 def run(a: argparse.Namespace) -> int:
@@ -432,7 +440,7 @@ def run(a: argparse.Namespace) -> int:
                            warn_days=a.warn_days, keep_graph=a.keep_graph, export_vault=a.export_vault, force_vault=a.force,
                            force_graph=a.force, inputs=inputs_of(a))
         if saved is not None:
-            write_new(a.save_osv_cache, json.dumps(saved, ensure_ascii=False, sort_keys=True) + "\n")
+            write_new(a.save_osv_cache, json.dumps(saved, ensure_ascii=False, sort_keys=True) + "\n", a.force, "--save-osv-cache")
         text = init.dump(report)[:-1]
         if a.format in VIEWS or a.format == "sarif":
             if a.out:

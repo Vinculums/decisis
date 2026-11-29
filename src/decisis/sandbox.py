@@ -307,14 +307,14 @@ def query_store(store: Path, cypher: str, params: dict | None, max_rows: int, ma
     return {"columns": columns, "rows": rows, "total": total, **({"profile": prof} if prof is not None else {})}
 
 
-def _place_new(part: Path, dest: Path) -> None:
+def _place_new(part: Path, dest: Path, flag: str = "--keep-graph") -> None:
     try:
         os.link(part, dest)
     except FileExistsError:
-        raise ValueError(f"--keep-graph {dest} already exists; pass --force to replace it") from None
+        raise ValueError(f"{flag} {dest} already exists; pass --force to replace it") from None
     except OSError:
         if os.path.lexists(dest):
-            raise ValueError(f"--keep-graph {dest} already exists; pass --force to replace it") from None
+            raise ValueError(f"{flag} {dest} already exists; pass --force to replace it") from None
         os.replace(part, dest)
 
 
