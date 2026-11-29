@@ -280,10 +280,11 @@ spans sources, such as a vulnerable package three to seven hops from the reposit
 
 ## How fast is it?
 
-On the held-out npm repositories, `decisis audit` finds the same advisories as osv-scanner and npm audit, and it
-is the only one of the three that gives the dependency path from the repository to each affected package and
-joins it to the decisions it breaks. On a 1,679-package lockfile it takes 0.8 s with an OSV cache and about 9 s
-asking OSV live; osv-scanner takes 4 to 6 s and npm audit 1.4 s. On synthetic graphs, `audit` takes 4.6 s and
+On the held-out npm repositories, `decisis audit`, osv-scanner and npm audit each find every expected advisory,
+and `decisis audit` reports the same advisories as osv-scanner. It is the only one of the three that gives the
+dependency path from the repository to each affected package and joins it to the decisions it breaks. On a
+1,679-package lockfile it takes 0.8 s with an OSV cache and about 9 s asking OSV live; osv-scanner takes 3.8 to
+6.5 s and npm audit 1.4 s. On synthetic graphs, `audit` takes 4.6 s and
 241 MB at 10,000 nodes and about a minute and 2.3 GB at 100,000; `impact` and `check` take about half that.
 [Both benchmarks, how they were run and how to rerun them](https://github.com/Vinculums/decisis/blob/main/docs/benchmark.md#speed-against-other-advisory-scanners).
 

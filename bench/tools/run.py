@@ -97,6 +97,7 @@ def main() -> None:
     a = ap.parse_args()
     tasks = [t for t in json.loads((HOLDOUT / "tasks.json").read_text())["tasks"] if t["kind"] == "audit"]
     rows = []
+    sets: dict = {}
     for repo in sorted({t["repo"] for t in tasks}):
         w = workdir(a.work, repo)
         mine = [t for t in tasks if t["repo"] == repo]
@@ -106,13 +107,22 @@ def main() -> None:
                           ("osv-scanner", lambda: osv_scanner(a, repo, w)), ("npm audit", lambda: npm_audit(a, repo, w))):
             sec, found = run()
             advisories, paths = score(found, mine)
-            rows.append({"repo": repo, "packages": size, "tool": tool, "seconds": round(sec, 2), "advisories": advisories, "paths": paths})
+            pairs = sorted((pkg, adv) for pkg, got in found.items() for adv in got["advisories"] if adv.startswith("GHSA-"))
+            rows.append({"repo": repo, "packages": size, "tool": tool, "seconds": round(sec, 2), "advisories": advisories, "paths": paths,
+                         "ghsa_pairs": len(pairs)})
+            sets[(repo, tool)] = set(pairs)
             print(json.dumps(rows[-1]), flush=True)
-    print("\n| Repository | Tool | Time | Expected advisories found | Expected path from the repository |")
-    print("|---|---|---|---|---|")
+    print("\n| Repository | Tool | Time | Expected advisories found | Expected path from the repository | Package and GHSA pairs reported |")
+    print("|---|---|---|---|---|---|")
     for r in rows:
         print(f"| {r['repo']} ({r['packages']:,} packages) | {r['tool']} | {r['seconds']} s | "
-              f"{r['advisories'][0]}/{r['advisories'][1]} | {r['paths'][0]}/{r['paths'][1]} |")
+              f"{r['advisories'][0]}/{r['advisories'][1]} | {r['paths'][0]}/{r['paths'][1]} | {r['ghsa_pairs']} |")
+    for repo in sorted({r["repo"] for r in rows}):
+        base = sets[(repo, "decisis audit, live OSV")]
+        for tool in ("osv-scanner", "npm audit"):
+            other = sets[(repo, tool)]
+            print(f"{repo}: {tool} reports {len(other - base)} pairs live decisis does not, and misses {len(base - other)}: "
+                  f"{', '.join(f'{p} {a}' for p, a in sorted(other ^ base)[:8])}")
 
 
 if __name__ == "__main__":

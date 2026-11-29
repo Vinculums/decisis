@@ -146,18 +146,22 @@ The tools are scored on the ten held-out audit tasks above, which were written d
 decisis 0.5.3, [osv-scanner](https://github.com/google/osv-scanner) 2.7.1 and npm audit 10.9.4, each on the
 same `package-lock.json`. Each figure is the median of three runs on one shared 16-core Linux server.
 
-| Repository | Tool | Time | Expected advisories found | Path from the repository to the package |
-|---|---|---|---|---|
-| karma-sabarivka-reporter (1,679 packages) | decisis audit, OSV cache | 0.8 s | 9/9 | 7/7 |
-| | decisis audit, live OSV | 9.0 s | 9/9 | 7/7 |
-| | osv-scanner | 3.8 to 6.5 s | 9/9 | 0/7 |
-| | npm audit | 1.4 s | 9/9 | 0/7 |
-| supabase-multitenant (709 packages) | decisis audit, OSV cache | 0.6 s | 5/5 | 3/3 |
-| | decisis audit, live OSV | 6.0 to 14.3 s | 5/5 | 3/3 |
-| | osv-scanner | 2.8 to 4.5 s | 5/5 | 0/3 |
-| | npm audit | 5.5 s | 5/5 | 0/3 |
+| Repository | Tool | Time | Expected advisories found | Path from the repository to the package | Package and advisory pairs reported |
+|---|---|---|---|---|---|
+| karma-sabarivka-reporter (1,679 packages) | decisis audit, OSV cache | 0.8 s | 9/9 | 7/7 | 204 |
+| | decisis audit, live OSV | 9.0 s | 9/9 | 7/7 | 204 |
+| | osv-scanner | 3.8 to 6.5 s | 9/9 | 0/7 | 204 |
+| | npm audit | 1.4 s | 9/9 | 0/7 | 210 |
+| supabase-multitenant (709 packages) | decisis audit, OSV cache | 0.6 s | 5/5 | 3/3 | 110 |
+| | decisis audit, live OSV | 6.0 to 14.3 s | 5/5 | 3/3 | 110 |
+| | osv-scanner | 2.8 to 4.5 s | 5/5 | 0/3 | 110 |
+| | npm audit | 5.5 s | 5/5 | 0/3 | 114 |
 
-- **The three tools find the same advisories.** The difference is what comes with each finding. decisis gives
+- **Every tool finds every expected advisory.** decisis and osv-scanner, which both read OSV, report the same
+  package and advisory pairs. npm audit reads the GitHub advisory database's own version ranges and reports 6 and
+  4 pairs more. For two of them, ajv 6.12.6 with GHSA-v88g-cgmw-v5xw and ws 7.4.6 with GHSA-58qx-3vcg-4xpx, OSV
+  lists the installed version as outside the affected range; the script prints all of them.
+- **What comes with each finding differs.** decisis gives
   the chain of dependencies from the repository to the affected package. osv-scanner gives the package and whether
   it is a dev dependency, and npm audit gives the `node_modules` location and the packages it affects. Neither of
   those names the chain, so neither scores on the path column.
