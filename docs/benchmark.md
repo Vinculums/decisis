@@ -130,7 +130,7 @@ won for a reason other than the graph:
   suggested for each of them. Seven of the 8 mapped paths it misses are not in the repository at the pinned commit (the ADR's spelling, such
   as cf-cli's `action/v7action`, or a file that is not there at that commit, such as weave-gitops's
   `.github/workflows/helm.yaml`); the eighth is cf-cli's `Makefile`, written without
-  backticks or an extension. Of the 17 suggestions the mapping does not have, some name real paths the mapping
+  backticks or an extension. Of the 10 suggestions the mapping does not have, some name real paths the mapping
   left out (cf-cli's `actor` and `resources` directories) and some are plain misses, such as an API version that is
   also a directory (`management/v3`).
 - **Small and hand-mapped.** Five repositories, two of them npm (the Go repositories have impact tasks only,
