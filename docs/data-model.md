@@ -609,17 +609,20 @@ ADR states itself is never changed, and nothing is suggested for postmortems or 
   `node_modules` or `vendor` is skipped in both cases. A tree of more than 100,000 files is listed as `not
   read` and nothing is suggested.
 - Paths in the ADR's own directory (other ADRs, their images) are records, not code, and are not suggested.
-- A candidate that matches more than 5 paths, or that is only a bare common name (`src`, `test`, `README`,
-  `docs`, `lib`, `main`, in any case), is not suggested. It is listed under `not suggested` with the number
-  of paths it matched, and `init` prints it with the other problems.
+- A candidate that matches more than 5 paths, a bare name with no directory that matches more than one path
+  (`handler.py` in two places), or a candidate that is only a bare common name (`src`, `test`, `README`, `docs`,
+  `lib`, `main`, in any case), is not suggested. It is listed under `not suggested` with the number of paths it
+  matched, and `init` prints it with the other problems.
 
 The decision gets each suggested path in `code_ref` (sorted, with `--repo` before it and a trailing `/` on a
 directory), `code_ref_source` set to `suggested`, and `code_ref_evidence`: one `{"code_ref": ..., "sentence": ...}`
 per path, the first sentence of the ADR that named it. An ADR with suggested paths is not listed under
 `kept without code paths`. On the five held-out repositories the suggestions match the hand mapping with
-precision 0.622 and recall 0.778 (`bench/holdout/suggest-refs.md`), but the matching rules above were chosen
-while looking at those repositories, so the score is in-sample and says nothing yet about other repositories.
-Review the suggestions before relying on them.
+precision 0.737 and recall 0.778 (`bench/holdout/suggest-refs.md`), but the matching rules above were chosen
+while looking at those repositories, so the score is in-sample. On four more repositories mapped by an annotator
+who had not seen the rules, the rules of decisis 0.5.5 scored precision 0.667 and recall 0.714 before any change
+([benchmark](benchmark.md#init---suggest-refs-on-a-second-held-out-set)). Review the suggestions before relying
+on them.
 
 ### Writing the suggestions into the ADRs: `--patch FILE`
 

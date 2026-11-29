@@ -1,0 +1,140 @@
+{
+ "repo": "modernisation-platform",
+ "repository": "ministryofjustice/modernisation-platform",
+ "commit": "51fc1674682b9725776962c3768c4893dd1a4c97",
+ "license": "MIT",
+ "adr_dir": "architecture-decision-record",
+ "note": "Hand-made by an annotator who did not see the tool being scored: each path is copied from the quoted sentence of the ADR it is listed under; no path was added that the ADR does not name.",
+ "decisions": {
+  "architecture-decision-record/0001-record-architecture-decisions.md": [],
+  "architecture-decision-record/0002-use-iam-federated-access.md": [],
+  "architecture-decision-record/0003-use-aws-sso.md": [],
+  "architecture-decision-record/0004-use-bash-node-python-as-core-languages.md": [],
+  "architecture-decision-record/0005-use-github-actions.md": [],
+  "architecture-decision-record/0006-use-a-multi-account-strategy-for-applications.md": [],
+  "architecture-decision-record/0007-use-terratest-opa-and-go-for-testing.md": [],
+  "architecture-decision-record/0008-use-kms-in-shared-services-for-cross-account-encryption.md": [],
+  "architecture-decision-record/0009-use-secrets-manager-for-secrets.md": [],
+  "architecture-decision-record/0010-terraform-module-strategy.md": [
+   {
+    "path": "terraform/modules",
+    "sentence": "Modules used only by the Modernisation Platform core infrastructure will remain in the [terraform/modules](https://github.com/ministryofjustice/modernisation-platform/tree/main/terraform/modules) folder where they are currently located. These modules are mainly single use modules but created to keep the code tidier and easier to maintain. Modules used only by the core which currently have their own repository will remain where they are.",
+    "in_repository": true
+   }
+  ],
+  "architecture-decision-record/0011-use-vpc-flow-logs-to-gain-insight-into-network-state.md": [],
+  "architecture-decision-record/0012-use-tgw-route-analyzer-to-check-desired-state-for-route-tables.md": [],
+  "architecture-decision-record/0013-use-iac-network-tester-to-test-connectivity-rules.md": [],
+  "architecture-decision-record/0014-create-ecr-in-the-shared-services-account.md": [
+   {
+    "path": "terraform/environments/core-shared-services/ecr_repos.tf",
+    "sentence": "For the moment we will create repositories on behalf of teams as and when they need them [here](https://github.com/ministryofjustice/modernisation-platform/blob/main/terraform/environments/core-shared-services/ecr_repos.tf) using the ECR module.",
+    "in_repository": true
+   }
+  ],
+  "architecture-decision-record/0015-use-aws-image-builder-for-managing-amis.md": [],
+  "architecture-decision-record/0016-ip-address-range-allocation.md": [
+   {
+    "path": "cidr-allocation.md",
+    "sentence": "We will split these IP ranges according to our [CIDR Allocation documentation](https://github.com/ministryofjustice/modernisation-platform/blob/main/cidr-allocation.md), more details on how this is split can be found in our [networking concepts pages](https://user-guide.modernisation-platform.service.justice.gov.uk/concepts/networking/subnet-allocation.html#subnet-allocation).",
+    "in_repository": true
+   }
+  ],
+  "architecture-decision-record/0017-monitoring-and-alerting.md": [
+   {
+    "path": "architecture-decision-record/images/monitoring-and-alerting.png",
+    "sentence": "![Monitoring and Alerting](./images/monitoring-and-alerting.png)",
+    "in_repository": true
+   }
+  ],
+  "architecture-decision-record/0018-use-aws-shield-advanced.md": [],
+  "architecture-decision-record/0019-use-bash-go-as-core-languages.md": [],
+  "architecture-decision-record/0020-how-we-create-and-maintain-documentation.md": [],
+  "architecture-decision-record/0021-use-a-go-lambda-for-instance-scheduling.md": [],
+  "architecture-decision-record/0022-patching-strategy.md": [
+   {
+    "path": ".github/dependabot.yml",
+    "sentence": "[Example](https://github.com/ministryofjustice/modernisation-platform/blob/main/.github/dependabot.yml#L7)",
+    "in_repository": true
+   },
+   {
+    "path": "terraform/environments/versions.tf",
+    "sentence": "[Example](https://github.com/ministryofjustice/modernisation-platform/blob/main/terraform/environments/versions.tf#L4)",
+    "in_repository": true
+   }
+  ],
+  "architecture-decision-record/0023-backup-strategy.md": [],
+  "architecture-decision-record/0024-egress-traffic-inspection.md": [],
+  "architecture-decision-record/0025-non-standard-user-infrastructure.md": [
+   {
+    "path": "terraform/environments",
+    "sentence": "Non standard infrastructure code will be held in the [Modernisation Platform environments folders](https://github.com/ministryofjustice/modernisation-platform/tree/main/terraform/environments). This Terraform is primarily used to create RAM shares for the shared networking, but it also runs with a role which has permissions to create most resources.",
+    "in_repository": true
+   }
+  ],
+  "architecture-decision-record/0026-use-network-services-account-for-dns.md": [
+   {
+    "path": "terraform/environments/core-network-services",
+    "sentence": "When customers request DNS zones, we will create them with our [core-network-services environment terraform](https://github.com/ministryofjustice/modernisation-platform/tree/main/terraform/environments/core-network-services).",
+    "in_repository": true
+   }
+  ],
+  "architecture-decision-record/0027-use-member-cicd-access-for-configuration-management.md": [],
+  "architecture-decision-record/0028-expand-the-scope-of-the-platform.md": [],
+  "architecture-decision-record/0029-how-we-deploy-shared-active-directory-controllers.md": [],
+  "architecture-decision-record/0030-cross-environment-network-access.md": [],
+  "architecture-decision-record/0031-llms-will-be-hosted-on-the-analytical-platform.md": [],
+  "architecture-decision-record/0032-ncsc-pdns-not-at-platform-level.md": [],
+  "architecture-decision-record/0033-s3-state-bucket-condition-security.md": [
+   {
+    "path": "terraform/modernisation-platform-account/locals.tf",
+    "sentence": "Adding condition to policy [here](https://github.com/ministryofjustice/modernisation-platform/blob/4def4ef9b80eaf233b0597e3bc109493e7c00a21/terraform/modernisation-platform-account/locals.tf)",
+    "in_repository": true
+   }
+  ],
+  "architecture-decision-record/0034-use-cloud-map.md": [],
+  "architecture-decision-record/0035-terraform-workspaces.md": [
+   {
+    "path": "terraform/modernisation-platform-account",
+    "sentence": "`terraform/modernisation-platform-account`",
+    "in_repository": true
+   },
+   {
+    "path": "terraform/github",
+    "sentence": "`terraform/github`",
+    "in_repository": false
+   },
+   {
+    "path": "terraform/pagerduty",
+    "sentence": "`terraform/pagerduty`",
+    "in_repository": true
+   },
+   {
+    "path": "terraform/single-sign-on",
+    "sentence": "`terraform/single-sign-on`",
+    "in_repository": true
+   },
+   {
+    "path": "terraform/environments",
+    "sentence": "`terraform/environments`",
+    "in_repository": true
+   }
+  ],
+  "architecture-decision-record/0036-managing-environment-collaboration-with-component-isolation.md": [],
+  "architecture-decision-record/0037-give-teams-the-permissions-to-manage-unwanted-volumes.md": [],
+  "architecture-decision-record/0038-stop-storing-binaries-and-archives-in-git.md": [
+   {
+    "path": ".gitignore",
+    "sentence": "#### 1. Add a number of common binary and archive file extensions to the `.gitignore` file",
+    "in_repository": true
+   }
+  ],
+  "architecture-decision-record/0039-cloudtrail-multi-region-org-trail.md": [],
+  "architecture-decision-record/0040-transit-gateway-auto-accept.md": [],
+  "architecture-decision-record/0041-adopting-entra-id.md": [],
+  "architecture-decision-record/0042-server-access-logging.md": [],
+  "architecture-decision-record/0043-enforce-s3-kms-encryption-with-scp-guardrails.md": [],
+  "architecture-decision-record/0044-s3-mfa-delete.md": [],
+  "architecture-decision-record/0045-centralise-vpc-endpoints-with-route53-profiles.md": []
+ }
+}

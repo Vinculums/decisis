@@ -122,19 +122,60 @@ won for a reason other than the graph:
 | cf-cli | 18 | 16 | 13 | 0.722 | 0.812 |
 | karma-sabarivka-reporter | 0 | 0 | 0 | n/a | n/a |
 | supabase-multitenant | 4 | 4 | 4 | 1.000 | 1.000 |
-| turtles | 6 | 3 | 2 | 0.333 | 0.667 |
-| weave-gitops | 17 | 13 | 9 | 0.529 | 0.692 |
-| total | 45 | 36 | 28 | 0.622 | 0.778 |
+| turtles | 4 | 3 | 2 | 0.500 | 0.667 |
+| weave-gitops | 12 | 13 | 9 | 0.750 | 0.692 |
+| total | 38 | 36 | 28 | 0.737 | 0.778 |
 
-  Seven of the 8 mapped paths it misses are not in the repository at the pinned commit (the ADR's spelling, such
+  Before decisis 0.5.6 the total was 45 suggested, precision 0.622: a bare name that matched several files was
+  suggested for each of them. Seven of the 8 mapped paths it misses are not in the repository at the pinned commit (the ADR's spelling, such
   as cf-cli's `action/v7action`, or a file that is not there at that commit, such as weave-gitops's
   `.github/workflows/helm.yaml`); the eighth is cf-cli's `Makefile`, written without
-  backticks or an extension. Of the 17 suggestions the mapping does not have, some name real paths the mapping
-  left out (cf-cli's `actor` and `resources` directories) and some are plain misses: a file name that matches
-  several files (`index.js`, `Chart.yaml`) or an API version that is also a directory (`management/v3`).
+  backticks or an extension. Of the 10 suggestions the mapping does not have, some name real paths the mapping
+  left out (cf-cli's `actor` and `resources` directories) and some are plain misses, such as an API version that is
+  also a directory (`management/v3`).
 - **Small and hand-mapped.** Five repositories, two of them npm (the Go repositories have impact tasks only,
   because B and the coverage check read npm lockfiles only), and one person's reading of which ADR governs
   which path.
+
+## `init --suggest-refs` on a second held-out set
+
+```
+python3 bench/refs/score.py CLONES
+```
+
+Four more repositories with ADRs, at pinned commits: backstage, log4brains, govuk-infrastructure and
+modernisation-platform (`bench/refs/SOURCES.md`). An annotator who did not see decisis or its matching rules wrote
+the mapping by the rule above, and it was committed before `--suggest-refs` was first run on these repositories.
+The 97 ADRs name 28 paths between them, in 16 ADRs. The first run, with decisis 0.5.5, is the held-out result
+(`bench/refs/heldout-0.5.json`):
+
+| Repository | Suggested | Mapped | Matched | Precision | Recall |
+|---|---|---|---|---|---|
+| backstage | 7 | 10 | 6 | 0.857 | 0.600 |
+| govuk-infrastructure | 1 | 2 | 1 | 1.000 | 0.500 |
+| log4brains | 3 | 1 | 0 | 0.000 | 0.000 |
+| modernisation-platform | 19 | 15 | 13 | 0.684 | 0.867 |
+| total | 30 | 28 | 20 | 0.667 | 0.714 |
+
+- **The rules generalise about as well as they fit the first set.** In-sample they had precision 0.622 and
+  recall 0.778; held out, 0.667 and 0.714.
+- **One change followed from it, and its new score is not held out.** Five of the 10 suggestions the mapping does
+  not have were one bare file name that matched several files (`platform_backend.tf` three times,
+  `application_variables.json` twice); the first set had the same miss (`index.js`, `Chart.yaml`). From 0.5.6 a
+  bare name that matches more than one path is not suggested and is listed as not suggested. On this set that
+  gives 25 suggested, precision 0.800 and recall 0.714 (`bench/refs/heldout-after.json`), and on the first set
+  precision 0.737 with the same recall; no matched path was lost on either. The rule was chosen after seeing
+  this set, so those two numbers are in-sample.
+- **What it still misses.** Five of the 8 mapped paths it misses are not in the repository (a link to an old
+  commit, a renamed package, a glob, a path in another repository's layout), and three are images the ADRs link
+  (`.png`), which decisis does not suggest as code.
+- **What it still suggests that the mapping does not have.**
+  - `package.json` and `scripts`, from "`package.json`'s `scripts` section". The mapping read them as the user's
+    file and a JSON key.
+  - A generic `README.MD`.
+  - A test file that moved, found under its new path, where the ADR links the old one.
+  - `CONTRIBUTING.md` at the root, where the mapping resolved the ADR's relative link to `docs/adr/CONTRIBUTING.md`.
+- **Small.** 28 mapped paths in four repositories; one annotator.
 
 ## Speed against other advisory scanners
 

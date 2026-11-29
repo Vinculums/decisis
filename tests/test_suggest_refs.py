@@ -107,11 +107,22 @@ def test_a_token_with_more_than_five_paths_or_a_bare_common_name_is_skipped_and_
     assert kept == []
 
 
-def test_five_matches_are_all_suggested(tmp_path):
+def test_a_bare_name_that_matches_more_than_one_path_is_skipped_and_listed(tmp_path):
     repo = repository(tmp_path)
     shutil.rmtree(repo / "part5")
-    refs = decision(init.build(repo, None, suggest_refs=True), "0001-retry-once.md")["code_ref"]
-    assert [r for r in refs if r.endswith("handler.py")] == [f"part{i}/handler.py" for i in range(5)]
+    snap = init.build(repo, None, suggest_refs=True)
+    refs = decision(snap, "0001-retry-once.md")["code_ref"]
+    assert not [r for r in refs if r.endswith("handler.py")]
+    notes = {p["reason"] for p in snap["meta"]["problems"] if p["action"] == init.NOT_SUGGESTED}
+    assert ("`handler.py` names no directory and matches 5 paths, so which one is meant is not known; "
+            "it is not suggested as a code ref") in notes
+
+
+def test_a_bare_name_that_matches_one_path_and_a_name_with_its_directory_are_suggested(tmp_path):
+    adr = "# Handlers\n\nThe first is `part1/handler.py`, and the client is `client.py`.\n"
+    repo = repository(tmp_path, **{"docs/adr/0003-handlers.md": adr})
+    refs = decision(init.build(repo, None, suggest_refs=True), "0003-handlers.md")["code_ref"]
+    assert refs == ["part1/handler.py", "src/payments/client.py"]
 
 
 def test_the_search_skips_git_node_modules_vendor_and_what_gitignore_lists(tmp_path):

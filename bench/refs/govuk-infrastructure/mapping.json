@@ -1,0 +1,48 @@
+{
+ "repo": "govuk-infrastructure",
+ "repository": "alphagov/govuk-infrastructure",
+ "commit": "a2eca05c000d2de04ff07e28b6e45c4485c9123b",
+ "license": "MIT",
+ "adr_dir": "docs/architecture/decisions",
+ "note": "Hand-made by an annotator who did not see the tool being scored: each path is copied from the quoted sentence of the ADR it is listed under; no path was added that the ADR does not name.",
+ "decisions": {
+  "docs/architecture/decisions/0001-record-architecture-decisions.md": [],
+  "docs/architecture/decisions/0002-use-aws-eks-terraform-module.md": [],
+  "docs/architecture/decisions/0003-split-terraform-state-into-separate-aws-cluster-and-kubernetes-resource-phases.md": [],
+  "docs/architecture/decisions/0004-use-aws-load-balancer-controller-for-edge-traffic-services.md": [],
+  "docs/architecture/decisions/0005-use-eks-managed-node-groups.md": [],
+  "docs/architecture/decisions/0006-use-helm-for-application-package-management.md": [],
+  "docs/architecture/decisions/0007-use-fluentbit-elasticsearch-and-kibana-for-application-logs.md": [],
+  "docs/architecture/decisions/0008-use-external-secrets-for-secrets-storage.md": [],
+  "docs/architecture/decisions/0009-use-external-dns-for-dns-record-management.md": [],
+  "docs/architecture/decisions/0010-use-dex-idp-for-user-web-authentication.md": [],
+  "docs/architecture/decisions/0011-use-graviton-for-compute-instances.md": [],
+  "docs/architecture/decisions/0012-non-govuk-domain-policy.md": [],
+  "docs/architecture/decisions/0013-expose-external-metrics-for-hpa.md": [],
+  "docs/architecture/decisions/0014-replace-terraform-cloud.md": [],
+  "docs/architecture/decisions/0015-maintain-a-readonly-role.md": [],
+  "docs/architecture/decisions/0016-use-iam-roles-for-services.md": [],
+  "docs/architecture/decisions/0017-retire-use-of-github-topics-for-config-management.md": [
+   {
+    "path": "terraform/deployments/github",
+    "sentence": "They predominantly affect the [GitHub Terraform deployment](https://github.com/alphagov/govuk-infrastructure/tree/main/terraform/deployments/github).",
+    "in_repository": true
+   }
+  ],
+  "docs/architecture/decisions/0018-use-concourse-ci.md": [
+   {
+    "path": "docs/img/adr-0018-existing-cicd.png",
+    "sentence": "![A flowchart depicting the existing CI/CD process outlined in the previous paragraph](../../img/adr-0018-existing-cicd.png)",
+    "in_repository": true
+   }
+  ],
+  "docs/architecture/decisions/0019-restructure-cicd.md": [],
+  "docs/architecture/decisions/0020-use-crossplane-for-abstraction.md": [],
+  "docs/architecture/decisions/0021-give-fastly-cname-records-a-TTL-of-300.md": [],
+  "docs/architecture/decisions/0022-use-pkl-for-configuration.md": [],
+  "docs/architecture/decisions/0023-use-opa-gatekeeper.md": [],
+  "docs/architecture/decisions/0024-use-of-admission-policy.md": [],
+  "docs/architecture/decisions/0025-do-not-adopt-eks-auto-mode.md": [],
+  "docs/architecture/decisions/0026-adopt-cilium.md": []
+ }
+}

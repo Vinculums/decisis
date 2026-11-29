@@ -1,0 +1,78 @@
+{
+ "repo": "backstage",
+ "repository": "backstage/backstage",
+ "commit": "3e7b88dd5439be33672b146831f49c8d5a98b3da",
+ "license": "Apache-2.0",
+ "adr_dir": "docs/architecture-decisions",
+ "note": "Hand-made by an annotator who did not see the tool being scored: each path is copied from the quoted sentence of the ADR it is listed under; no path was added that the ADR does not name.",
+ "decisions": {
+  "docs/architecture-decisions/adr001-add-adr-log.md": [],
+  "docs/architecture-decisions/adr002-default-catalog-file-format.md": [],
+  "docs/architecture-decisions/adr003-avoid-default-exports.md": [],
+  "docs/architecture-decisions/adr004-module-export-structure.md": [],
+  "docs/architecture-decisions/adr005-catalog-core-entities.md": [
+   {
+    "path": "docs/assets/architecture-decisions/catalog-core-entities.png",
+    "sentence": "![Catalog Core Entities](../assets/architecture-decisions/catalog-core-entities.png)",
+    "in_repository": true
+   }
+  ],
+  "docs/architecture-decisions/adr006-avoid-react-fc.md": [],
+  "docs/architecture-decisions/adr007-use-msw-to-mock-service-requests.md": [
+   {
+    "path": "plugins/catalog/src/api/CatalogClient.test.ts",
+    "sentence": "[CatalogClient.test.ts](https://github.com/backstage/backstage/blob/f3245c4f8f0b6b2625c4a6d5d50161b612fb4757/plugins/catalog/src/api/CatalogClient.test.ts)",
+    "in_repository": false
+   }
+  ],
+  "docs/architecture-decisions/adr008-default-catalog-file-name.md": [],
+  "docs/architecture-decisions/adr009-entity-references.md": [],
+  "docs/architecture-decisions/adr010-luxon-date-library.md": [],
+  "docs/architecture-decisions/adr011-plugin-package-structure.md": [
+   {
+    "path": "plugins",
+    "sentence": "`plugins/` directory. Up till now, we have a simple conventions for naming",
+    "in_repository": true
+   },
+   {
+    "path": "packages",
+    "sentence": "`packages/` directory is reserved for core package of Backstage.",
+    "in_repository": true
+   },
+   {
+    "path": "packages/catalog-client",
+    "sentence": "`packages/catalog-client` or `packages/techdocs-common`.",
+    "in_repository": true
+   },
+   {
+    "path": "packages/techdocs-common",
+    "sentence": "`packages/catalog-client` or `packages/techdocs-common`.",
+    "in_repository": false
+   },
+   {
+    "path": "plugins/techdocs-node",
+    "sentence": "`packages/techdocs-common` which should be moved to `plugins/techdocs-node`",
+    "in_repository": true
+   },
+   {
+    "path": "plugins/catalog-common",
+    "sentence": "`plugins/catalog-common` and named `@backstage/plugin-catalog-common`.",
+    "in_repository": true
+   },
+   {
+    "path": "packages/catalog-model",
+    "sentence": "While the new location of `packages/catalog-model` should be",
+    "in_repository": true
+   },
+   {
+    "path": "plugins/x*",
+    "sentence": "core team and create additional rules (like `plugins/x*`) for plugin",
+    "in_repository": false
+   }
+  ],
+  "docs/architecture-decisions/adr012-use-luxon-locale-and-date-presets.md": [],
+  "docs/architecture-decisions/adr013-use-node-fetch.md": [],
+  "docs/architecture-decisions/adr014-use-fetch.md": [],
+  "docs/architecture-decisions/adr015-jsx-loader-structure.md": []
+ }
+}

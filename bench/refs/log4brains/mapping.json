@@ -1,0 +1,27 @@
+{
+ "repo": "log4brains",
+ "repository": "thomvaill/log4brains",
+ "commit": "17e32021a8c5130386f17e921d4efa6da7709a66",
+ "license": "Apache-2.0",
+ "adr_dir": "docs/adr",
+ "note": "Hand-made by an annotator who did not see the tool being scored: each path is copied from the quoted sentence of the ADR it is listed under; no path was added that the ADR does not name.",
+ "decisions": {
+  "docs/adr/20200924-use-markdown-architectural-decision-records.md": [],
+  "docs/adr/20200925-multi-packages-architecture-in-a-monorepo-with-yarn-and-lerna.md": [],
+  "docs/adr/20200925-use-prettier-eslint-airbnb-for-the-code-style.md": [],
+  "docs/adr/20200926-use-the-adr-number-as-its-unique-id.md": [],
+  "docs/adr/20200927-avoid-default-exports.md": [],
+  "docs/adr/20201016-use-the-adr-slug-as-its-unique-id.md": [],
+  "docs/adr/20201026-the-core-api-is-responsible-for-enhancing-the-adr-markdown-body-with-mdx.md": [],
+  "docs/adr/20201103-use-lunr-for-search.md": [],
+  "docs/adr/20210113-distribute-log4brains-as-a-global-npm-package.md": [],
+  "docs/adr/20240926-transition-to-simplified-git-flow.md": [
+   {
+    "path": "docs/adr/CONTRIBUTING.md",
+    "sentence": "Easier to delegate responsibilities (Canary vs. Core Maintainers, see [CONTRIBUTING.md](CONTRIBUTING.md)).",
+    "in_repository": false
+   }
+  ],
+  "docs/adr/20241217-switch-back-to-github-flow.md": []
+ }
+}
