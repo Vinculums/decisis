@@ -101,7 +101,7 @@ def test_checkout_from_the_synthetic_space_takes_only_the_audit_knowledge():
 
 
 def test_the_cli_runs_the_demo_and_exits_zero_once_approved(tmp_path, no_network, capsys):
-    assert cli.main(["demo", "--out", str(tmp_path / "demo"), "--yes"]) == 0
+    assert cli.main(["demo", "--audit", "--out", str(tmp_path / "demo"), "--yes"]) == 0
     text = capsys.readouterr().out
     assert "Persistent Knowledge. Ephemeral Reasoning." in text
     assert "Approved by a person with --yes" in text and "Operational sandbox deleted: yes." in text

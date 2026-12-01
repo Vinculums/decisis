@@ -4,7 +4,7 @@
 
 # decisis
 
-**Check work against the decisions your team already made, in a throwaway graph, offline.**
+**Check a change against your team's ADRs, offline, and stop enforcing the ones a newer decision superseded.**
 
 [![test](https://github.com/Vinculums/decisis/actions/workflows/test.yml/badge.svg)](https://github.com/Vinculums/decisis/actions/workflows/test.yml)
 [![PyPI](https://img.shields.io/pypi/v/decisis.svg)](https://pypi.org/project/decisis/)
@@ -12,7 +12,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/Vinculums/decisis/blob/main/LICENSE)
 [![Built on Relate](https://img.shields.io/badge/built%20on-Relate-6E40C9.svg)](https://github.com/relatedb/relate)
 
-![decisis check: checking changed files against team decisions, with file and line violations and exit 1](https://raw.githubusercontent.com/Vinculums/decisis/main/docs/media/demo.gif)
+![decisis demo: a change breaks an ADR with a file and line violation, then a newer ADR supersedes it and the same change passes](https://raw.githubusercontent.com/Vinculums/decisis/main/docs/media/demo.gif)
 
 decisis (from *stare decisis*, "stand by what was decided") checks a change against the decisions your
 team already made. It joins those decisions with your code paths, a lockfile and OSV advisories in a
@@ -21,6 +21,8 @@ thing that breaks it. Every finding carries that path and its sources.
 
 - **No account, no model, offline.** Decisions come from a JSON snapshot that `init` builds from your ADRs,
   CODEOWNERS, postmortems and pull requests.
+- **Retired decisions stay retired.** A superseded ADR is shown as superseded and no longer enforced, and a
+  waiver stops applying on its `expires` date, so agents and reviewers are held to the current decisions only.
 - **Nothing is written back** unless a person approves the exact write set by its digest.
 - **Not a linter or a full scanner.** `check` reads imports only, and `audit` reads the
   [15 inventory formats](https://github.com/Vinculums/decisis/blob/main/docs/data-model.md#inventories) listed below.
@@ -29,14 +31,28 @@ thing that breaks it. Every finding carries that path and its sources.
 
 ```bash
 pip install decisis          # or: uv tool install decisis / pipx install decisis
-decisis demo                 # synthetic data, under a second, writes nothing
+decisis demo                 # sample ADRs, under a second, offline, leaves nothing behind
 ```
 
 Python 3.11 or newer on macOS, Linux or Windows. After the install, every command runs offline, except that
 `audit` and `propose` ask api.osv.dev when you give it no `--osv-cache`, and `init --github` reads api.github.com.
 
-The demo finds a five-hop path that no single source holds: the rule is in the decisions, the chain is in
-the lockfile and the advisory is in OSV.
+The demo builds a snapshot from two sample ADRs, checks a change that breaks the first one, then adds a
+newer ADR that supersedes it and checks the same change again:
+
+```
+2. decisis check --changed src/shop/ui/orders.py
+   VIOLATION src/shop/ui/orders.py:1  decision:shop-docs-adr-0001-the-ui-does-not-import-the-database
+     imports_forbidden: src/shop/ui/** must not import src/shop/db/**; from shop.db import orders is src/shop/db/orders.py
+   1 violation; check exits 1.
+...
+4. The same change, checked again
+   decision:shop-docs-adr-0001-the-ui-does-not-import-the-database is retired, superseded by decision:shop-docs-adr-0002-screens-may-read-the-database-read-models; it is no longer enforced.
+   0 violations; check exits 0.
+```
+
+`decisis demo --audit` runs the dependency audit walkthrough instead. It finds a five-hop path that no single
+source holds: the rule is in the decisions, the chain is in the lockfile and the advisory is in OSV.
 
 ```
 decision:no-high-advisories-in-shipped-dependencies -ABOUT-> concept:demo-app <-DESCRIBED_BY- repo:Demo
@@ -49,8 +65,12 @@ decision:no-high-advisories-in-shipped-dependencies -ABOUT-> concept:demo-app <-
 postmortems. `--github OWNER/REPO` also reads merged pull requests labelled `decision`.
 
 ```bash
-decisis init --repo-dir . --repo Shop --out snapshot.json
+decisis init --repo Shop
 ```
+
+This writes `.decisis/snapshot.json` and prints its path. It does not replace an existing snapshot unless you
+pass `--force`; `--out FILE` writes elsewhere. `init`, `impact`, `check`, `audit` and `search` print text
+(`audit` prints its Mermaid view) when stdout is a terminal and JSON when it is not; `--format` always wins.
 
 You can also write a snapshot by hand: one JSON file of nodes and edges
 ([every field](https://github.com/Vinculums/decisis/blob/main/docs/data-model.md)).
@@ -105,7 +125,7 @@ cannot be judged: 1
   src/shop/ui/view.py:10  decision:ui-does-not-import-db  imports_forbidden: import_module() with a computed name: the specifier is computed at run time; it cannot be judged
 ```
 
-In CI, pass the base branch instead of a file list: `decisis check snapshot.json --base origin/main --reviewers @alice`.
+In CI, pass the base branch instead of a file list: `decisis check .decisis/snapshot.json --base origin/main --reviewers @alice`.
 
 CODEOWNERS gives ownership context only: `check` lists the owners of the changed files that no `review_required` rule
 covers, and a missing owner review changes no verdict. To enforce it, turn on "Require review from Code Owners" in
@@ -123,7 +143,7 @@ dependency rule (advisory, license, package or pin) governs the repository `init
 names, so give `audit` the same `--repo`:
 
 ```bash
-decisis audit snapshot.json package-lock.json --repo Shop --out report.json
+decisis audit .decisis/snapshot.json package-lock.json --repo Shop --out report.json
 ```
 
 The example repository in this checkout has ADR 0010, which forbids HIGH advisories in shipped
@@ -197,7 +217,7 @@ jobs:
           fail-on-violation: false
 ```
 
-It is on the Marketplace as [decisis check](https://github.com/marketplace/actions/decisis-check). The decisions come from the pull request's base commit, so editing a decision file does not change the pull request's own verdict; guard the workflow and the decision files with CODEOWNERS and make the check required. The comment's footer holds one factual line, for example `Checked with decisis 0.5.7 (0 LLM calls · deterministic graph check · pull request reviews from api.github.com · digest: …)`, that says what the run fetched and gives a digest of the result; `signature: false` leaves it out, as `--no-signature` does for `check` and `audit` with `--format html`. [Inputs, permissions, fork handling and the trust model](https://github.com/Vinculums/decisis/blob/main/docs/action.md).
+It is on the Marketplace as [decisis check](https://github.com/marketplace/actions/decisis-check). The decisions come from the pull request's base commit, so editing a decision file does not change the pull request's own verdict; guard the workflow and the decision files with CODEOWNERS and make the check required. The comment's footer holds one factual line, for example `Checked with decisis 0.6.0 (0 LLM calls · deterministic graph check · pull request reviews from api.github.com · digest: …)`, that says what the run fetched and gives a digest of the result; `signature: false` leaves it out, as `--no-signature` does for `check` and `audit` with `--format html`. [Inputs, permissions, fork handling and the trust model](https://github.com/Vinculums/decisis/blob/main/docs/action.md).
 
 ## AI agents: skill and MCP
 
@@ -223,8 +243,8 @@ For a real open-source repository with `docs/adr/`, see the standalone HTML repo
 
 | Command | Needs | What it does |
 |---|---|---|
-| `demo` | nothing | the whole procedure on synthetic data, offline |
-| `init --out <file>` | nothing; with `--github`, the network for api.github.com | a snapshot from the repository's ADRs, CODEOWNERS and postmortems, and its merged pull requests; with `--suggest-refs`, code refs from the paths each ADR names, and with `--patch FILE` a diff that states them in the ADRs |
+| `demo` | nothing | a check against sample ADRs, then the same check after a newer ADR supersedes the broken one, offline; `--audit` runs the dependency audit walkthrough on synthetic data |
+| `init [--out <file>]` | nothing; with `--github`, the network for api.github.com | a snapshot from the repository's ADRs, CODEOWNERS and postmortems, and its merged pull requests; with `--suggest-refs`, code refs from the paths each ADR names, and with `--patch FILE` a diff that states them in the ADRs |
 | `new-adr "<title>" [--code-ref <path>]... [--rule <json>]` | nothing | writes the next-numbered MADR file with `status: proposed`, after checking the rule as `audit` and `check` read it; never overwrites |
 | `impact <snapshot> <code path>...` | nothing | the decisions and records that govern a file or directory |
 | `check <snapshot> (--changed <file>... \| --base <ref>)` | nothing; with `--base`, git | the decisions that govern a change set, and the `review_required` and `imports_forbidden` rules it breaks; exits 1 on a violation |
@@ -301,10 +321,10 @@ git clone https://github.com/Vinculums/decisis.git && cd decisis
 uv venv .venv && uv pip install --python .venv/bin/python -e ".[dev,mcp]"
 .venv/bin/python -m pytest -q
 .venv/bin/python scripts/gate_comments.py
-.venv/bin/decisis demo --approve d761d1c8a44d62e2
+.venv/bin/decisis demo --audit --approve d761d1c8a44d62e2
 ```
 
-The last line approves the demo's write set as a person would. The held-out benchmark is slow and runs only
+The last line approves the audit demo's write set as a person would. The held-out benchmark is slow and runs only
 when asked: `DECISIS_SLOW=1 .venv/bin/python -m pytest -q -m slow`. `fixtures/` and `bench/` hold lockfiles
 with known advisories on purpose, so Dependabot alerts on those paths are dismissed as test fixtures.
 

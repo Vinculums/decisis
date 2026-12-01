@@ -272,7 +272,7 @@ def test_the_readme_quick_start_runs_init_before_impact():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     start = readme.index("## Quick start")
     quick = readme[start:readme.index("\n## ", start + 1)]
-    assert re.search(r"decisis init .*--out snapshot\.json", quick)
+    assert re.search(r"decisis init --repo Shop\n", quick) and ".decisis/snapshot.json" in quick
     assert quick.index("decisis init") < quick.index("decisis impact")
 
 

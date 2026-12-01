@@ -1,0 +1,25 @@
+{"meta": {"seeds": ["concept:demo-report-export", "concept:demo-page-store"], "space": "synthetic", "extracted_at": "2026-11-18T00:00:00Z", "nodes": 12, "edges": 8},
+ "nodes": [
+  {"id": "concept:demo-report-export", "kind": "concept", "title": "Report export endpoint", "domain": "demo/reports", "props": {"code_ref": "reports/export.py"}},
+  {"id": "concept:demo-report-service", "kind": "concept", "title": "Report service", "domain": "demo/reports", "props": {"code_ref": "Demo:reports/"}},
+  {"id": "concept:demo-report-archive", "kind": "concept", "title": "Report archive index", "domain": "demo/reports", "props": {"code_ref": "reports_archive/index.py"}},
+  {"id": "concept:demo-page-store", "kind": "concept", "title": "Page store", "domain": "demo/storage", "props": {"code_ref": "Demo:storage/page_store.py"}},
+  {"id": "concept:demo-page-size-check", "kind": "concept", "title": "Page size check", "domain": "demo/storage", "props": {"code_ref": "storage/page_store.py:check_page_size"}},
+  {"id": "concept:demo-page-budget", "kind": "concept", "title": "Page budget", "domain": "demo/storage", "props": {}},
+  {"id": "concept:demo-other-repo-cache", "kind": "concept", "title": "Cache in another repository", "domain": "demo/cache", "props": {"code_ref": "Other:storage/cache.py"}},
+  {"id": "decision:demo-report-exports-finish-in-time", "kind": "decision", "title": "Report exports finish within a time limit", "domain": "demo/reports", "props": {"statement": "Every report export carries a time limit.", "decided_by": "owner"}},
+  {"id": "decision:demo-oversized-pages-are-refused", "kind": "decision", "title": "Oversized pages are refused", "domain": "demo/storage", "props": {"statement": "A page over the size budget is refused.", "decided_by": "owner"}},
+  {"id": "decision:demo-archive-reads-are-rate-limited", "kind": "decision", "title": "Archive reads are rate limited", "domain": "demo/reports", "props": {"statement": "Every archive read has a rate limit.", "decided_by": "owner"}},
+  {"id": "record:demo-report-export-timed-out", "kind": "record", "title": "A report export timed out", "domain": "demo/reports", "props": {"source": "synthetic"}},
+  {"id": "record:demo-page-size-check-review", "kind": "record", "title": "Review of the page size check", "domain": "demo/storage", "props": {"source": "synthetic"}}
+ ],
+ "edges": [
+  {"source": "decision:demo-report-exports-finish-in-time", "target": "concept:demo-report-export", "type": "ABOUT", "evidence": "the limit applies to this endpoint"},
+  {"source": "record:demo-report-export-timed-out", "target": "concept:demo-report-export", "type": "RELATED_TO", "evidence": "the timeout was in this endpoint"},
+  {"source": "concept:demo-report-export", "target": "concept:demo-report-service", "type": "PREREQUISITE_OF", "evidence": "the endpoint is served by the report service"},
+  {"source": "decision:demo-archive-reads-are-rate-limited", "target": "concept:demo-report-archive", "type": "ABOUT", "evidence": "the limits apply to archive reads"},
+  {"source": "concept:demo-page-size-check", "target": "concept:demo-page-store", "type": "PREREQUISITE_OF", "evidence": "the check runs inside the page store"},
+  {"source": "concept:demo-page-budget", "target": "concept:demo-page-size-check", "type": "RELATED_TO", "evidence": "the check enforces the budget"},
+  {"source": "decision:demo-oversized-pages-are-refused", "target": "concept:demo-page-budget", "type": "ABOUT", "evidence": "the decision sets the budget"},
+  {"source": "record:demo-page-size-check-review", "target": "decision:demo-oversized-pages-are-refused", "type": "RELATED_TO", "evidence": "the review checked the decision"}
+ ]}

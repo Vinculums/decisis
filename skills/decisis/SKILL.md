@@ -35,8 +35,8 @@ Runs offline with no Vinc account: a synthetic space in an in-process fake Vinc,
 and OSV advisories from `fixtures/audit/osv-cache.json`.
 
 ```
-decisis demo                      # stops at approval and prints the digest; nothing is written
-decisis demo --approve <digest>   # the person's approval; writes to the fake Vinc and reads back
+decisis demo --audit              # stops at approval and prints the digest; nothing is written
+decisis demo --audit --approve <digest>   # the person's approval; writes to the fake Vinc and reads back
 ```
 
 `--yes` approves the demo write set without typing the digest; use it only when the person asked for

@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import json
 import shutil
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import audit, checker, external, rules
+from . import audit, check, checker, external, init, rules
 from . import checkout as co
 from . import commit as wb
 from .fake_vinc import FakeVinc
@@ -17,6 +18,41 @@ SEED = "concept:demo-app"
 SPACE = "demo-space"
 TAGLINE = "Persistent Knowledge. Ephemeral Reasoning."
 SAMPLE = "sample.rl"
+SHOP = "Shop"
+CHANGE = "src/shop/ui/orders.py"
+OLD_ADR = "docs/adr/0001-the-ui-does-not-import-the-database.md"
+NEW_ADR = "docs/adr/0002-screens-may-read-the-database-read-models.md"
+SHOP_FILES = {
+    OLD_ADR: """---
+status: accepted
+date: 2026-01-12
+code_ref: src/shop/ui/
+rule: {"imports_forbidden": {"from": ["src/shop/ui/**"], "to": ["src/shop/db/**"]}}
+---
+# The UI does not import the database
+
+## Decision Outcome
+
+Chosen option: "Screens read data through the API client", because the API client is the one place that knows the schema.
+""",
+    CHANGE: "from shop.db import orders\n\n\ndef page():\n    return orders.recent()\n",
+    "src/shop/__init__.py": "",
+    "src/shop/ui/__init__.py": "",
+    "src/shop/db/__init__.py": "",
+    "src/shop/db/orders.py": "def recent():\n    return []\n",
+}
+NEW_ADR_TEXT = """---
+status: accepted
+date: 2026-11-20
+code_ref: src/shop/ui/
+supersedes: [0001-the-ui-does-not-import-the-database]
+---
+# Screens may read the database read models
+
+## Decision Outcome
+
+Chosen option: "Screens import the read models in src/shop/db", because the read models now carry no write path.
+"""
 
 
 def default_fixtures() -> Path:
@@ -193,3 +229,44 @@ def run(out: Path, fixtures: Path | None = None, approve: str | None = None, yes
     emit(f"\nTranscript: {(out / 'transcript.json').as_posix()}; expected findings: {(out / 'expected_findings.json').as_posix()}")
     ok = removed and (approval["status"] == "pending" or (receipt is not None and receipt["verified"]))
     return (0 if ok else 1), transcript
+
+
+def _write(root: Path, files: dict[str, str]) -> None:
+    for name, text in files.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text, encoding="utf-8")
+
+
+def _check(root: Path, sandbox_root: Path | None) -> dict:
+    snapshot = init.build(root, SHOP)
+    return check.run(co.load(init.dump(snapshot)), [CHANGE], root, sandbox_root=sandbox_root, day=rules.today("2026-12-01"))
+
+
+def adr(sandbox_root: Path | None = None, emit=print) -> int:
+    emit("decisis demo: check a change against the repository's ADRs, then supersede one. Offline, sample files only.")
+    with tempfile.TemporaryDirectory(prefix="decisis-demo-") as tmp:
+        root = Path(tmp)
+        _write(root, SHOP_FILES)
+        emit(f"\n1. A sample repository with one ADR: {OLD_ADR}")
+        emit('   rule: imports_forbidden from src/shop/ui/** to src/shop/db/**')
+        emit(f"   The change: {CHANGE} adds  from shop.db import orders")
+        first = _check(root, sandbox_root)
+        emit(f"\n2. decisis check --changed {CHANGE}")
+        for v in first["violations"]:
+            emit(f"   VIOLATION {check.where(v)}  {v['decision']}")
+            emit(f"     {v['rule']}: {v['why']}")
+        emit(f"   {len(first['violations'])} violation; check exits 1.")
+        _write(root, {NEW_ADR: NEW_ADR_TEXT})
+        emit(f"\n3. A newer ADR supersedes it: {NEW_ADR}")
+        emit("   supersedes: [0001-the-ui-does-not-import-the-database]")
+        second = _check(root, sandbox_root)
+        emit("\n4. The same change, checked again")
+        for g in second["superseded"]:
+            emit(f"   {g['decision']} is retired, superseded by {', '.join(g.get('superseded_by') or [])}; it is no longer enforced.")
+        emit(f"   {len(second['violations'])} violations; check exits 0.")
+    retired = {g["decision"] for g in second["superseded"]}
+    ok = (len(first["violations"]) == 1 and not second["violations"]
+          and {v["decision"] for v in first["violations"]} <= retired)
+    emit("\nTry it on your repository: decisis init, then decisis check .decisis/snapshot.json --base origin/main")
+    emit("The dependency audit walkthrough: decisis demo --audit")
+    return 0 if ok else 1
