@@ -43,7 +43,7 @@ def test_the_hand_written_snapshot_runs_paths_impact_and_audit_offline(tmp_path,
 
 def test_the_readme_digest_is_the_one_the_demo_prints():
     digest = json.loads((ROOT / "demo" / "expected_findings.json").read_text(encoding="utf-8"))["digest"]
-    assert f"decisis demo --approve {digest}" in README
+    assert f"decisis demo --audit --approve {digest}" in README
 
 
 def test_the_benchmark_doc_table_is_the_committed_benchmark_table():

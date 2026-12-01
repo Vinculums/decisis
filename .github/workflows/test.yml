@@ -90,6 +90,7 @@ jobs:
           python -m venv /tmp/check
           /tmp/check/bin/pip install --disable-pip-version-check -q dist/*.whl
           cd /tmp
-          /tmp/check/bin/decisis demo --out /tmp/demo-out
+          /tmp/check/bin/decisis demo
+          /tmp/check/bin/decisis demo --audit --out /tmp/demo-out
           /tmp/check/bin/decisis compare > /tmp/compare.md
           /tmp/check/bin/decisis --help > /dev/null

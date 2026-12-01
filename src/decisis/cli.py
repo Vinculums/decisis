@@ -34,6 +34,10 @@ from .sandbox import sandbox
 
 MAX_LIMIT = 100
 VIEWS = {"mermaid": render.mermaid, "html": render.html}
+INIT_OUT = ".decisis/snapshot.json"
+TERMINAL_VIEW = {"init": "text", "impact": "text", "check": "text", "audit": "mermaid", "search": "text"}
+FORMAT_HELP = "the output format (default: text when stdout is a terminal, else json)"
+AUDIT_FORMAT_HELP = "the output format (default: mermaid when stdout is a terminal, else json)"
 ROOT_HELP = ("files next to the inventory (go.sum, pyproject.toml, -r includes) are read only under this directory "
              "(default: the nearest directory above the inventory that holds .git, else the inventory's directory)")
 
@@ -126,7 +130,9 @@ def main(argv: list[str] | None = None) -> int:
                      help="give each ADR that states no code path the existing files and directories its text names, as suggested code_ref")
     ini.add_argument("--patch", metavar="FILE",
                      help="with --suggest-refs: write a unified diff that adds each suggested code_ref to its ADR's front matter; no ADR is changed, and FILE must not exist and must lie outside the ADR directories")
-    ini.add_argument("--out", required=True)
+    ini.add_argument("--out", help=f"where the snapshot goes (default: {INIT_OUT} under --repo-dir, which is not overwritten without --force)")
+    ini.add_argument("--force", action="store_true", help=f"replace an existing {INIT_OUT}")
+    ini.add_argument("--format", choices=["json", "text"], help=FORMAT_HELP)
     na = sub.add_parser("new-adr", help="write the next-numbered MADR file with status proposed and the code refs and rule given")
     na.add_argument("title")
     na.add_argument("--repo-dir", default=".", help="the repository to write into (default: the current directory)")
@@ -150,7 +156,7 @@ def main(argv: list[str] | None = None) -> int:
     im.add_argument("code_paths", nargs="+", metavar="code_path", help="a file or directory, for example reports/export.py or storage/")
     im.add_argument("--hops", type=bounded(0, impact.MAX_HOPS), default=3, help=f"how far from a matching concept to look (0 to {impact.MAX_HOPS})")
     im.add_argument("--repo", help="skip code_refs that name another repository, for example Demo")
-    im.add_argument("--format", choices=["json", "text", *VIEWS], default="json")
+    im.add_argument("--format", choices=["json", "text", *VIEWS], help=FORMAT_HELP)
     im.add_argument("--today", type=day, metavar="DATE", help=IMPACT_TODAY_HELP)
     keep_graph_flag(im)
     ck = sub.add_parser("check", help="judge a change set against the review and import rules of the decisions in a snapshot; exits 1 on a violation")
@@ -163,7 +169,7 @@ def main(argv: list[str] | None = None) -> int:
     ck.add_argument("--fail-on-unresolved", action="store_true", help="also exit 1 when an import or a file cannot be judged, or a decision file was not read")
     ck.add_argument("--hops", type=bounded(0, impact.MAX_HOPS), default=3, help=f"how far impact looks from a matching concept (0 to {impact.MAX_HOPS})")
     ck.add_argument("--repo", help="skip code_refs that name another repository, for example Demo")
-    ck.add_argument("--format", choices=["json", "text", *VIEWS, "sarif"], default="json")
+    ck.add_argument("--format", choices=["json", "text", *VIEWS, "sarif"], help=FORMAT_HELP)
     ck.add_argument("--today", type=day, metavar="DATE", help=TODAY_HELP)
     warn_flag(ck)
     signature_flag(ck)
@@ -175,7 +181,7 @@ def main(argv: list[str] | None = None) -> int:
     au.add_argument("--repo", required=True, help="repository name as it appears in Vinc code_ref, for example Vinc")
     au.add_argument("--depth", type=bounded(1, audit.MAX_DEPTH), default=8, help=f"longest dependency chain to follow (1 to {audit.MAX_DEPTH})")
     au.add_argument("--out", help="write the JSON report here; with --format mermaid, html or sarif the view still goes to stdout")
-    au.add_argument("--format", choices=["json", *VIEWS, "sarif"], default="json")
+    au.add_argument("--format", choices=["json", *VIEWS, "sarif"], help=AUDIT_FORMAT_HELP)
     au.add_argument("--osv-cache", metavar="FILE", help="read OSV advisories from this file and never from the network")
     au.add_argument("--save-osv-cache", type=Path, metavar="FILE",
                     help="write the advisories this live run fetched to FILE in the --osv-cache format, to replay them offline later")
@@ -204,8 +210,9 @@ def main(argv: list[str] | None = None) -> int:
     cm = sub.add_parser("commit", help="write an approved write set to Vinc and read it back (needs a full key)")
     cm.add_argument("plan")
     cm.add_argument("--approve", required=True, help="the approval digest printed by propose")
-    dm = sub.add_parser("demo", help="run the whole sandbox procedure on synthetic data, offline, against an in-process fake Vinc")
-    dm.add_argument("--out", default="demo", help="where the transcript, the expected findings and the sample Relate database go")
+    dm = sub.add_parser("demo", help="check a sample change against sample ADRs, then supersede the ADR it breaks; offline")
+    dm.add_argument("--audit", action="store_true", help="run the dependency audit walkthrough on synthetic data instead")
+    dm.add_argument("--out", default="demo", help="with --audit: where the transcript, the expected findings and the sample Relate database go")
     dm.add_argument("--fixtures", type=Path, help="the fixtures directory (default: the one in this repository)")
     ok = dm.add_mutually_exclusive_group()
     ok.add_argument("--approve", metavar="DIGEST", help="approve the write set with the digest the demo prints")
@@ -232,7 +239,7 @@ def main(argv: list[str] | None = None) -> int:
                     help="restrict results to this node kind; repeat for more")
     sr.add_argument("--limit", type=bounded(1, search.MAX_LIMIT), default=search.DEFAULT_LIMIT,
                     help=f"most matches to return (1 to {search.MAX_LIMIT}, default {search.DEFAULT_LIMIT})")
-    sr.add_argument("--format", choices=["json", "text"], default="json")
+    sr.add_argument("--format", choices=["json", "text"], help=FORMAT_HELP)
     ev = sub.add_parser("export-vault", help="export a snapshot (or composed audit graph) as a Relate Markdown vault for Obsidian, git and Cypher")
     ev.add_argument("snapshot")
     ev.add_argument("--out", type=Path, required=True, metavar="DIR", help="target directory for the Markdown vault")
@@ -345,7 +352,22 @@ def write_new(dest: Path, text: str, force: bool, flag: str) -> None:
         part.unlink(missing_ok=True)
 
 
+def init_text(printed: dict) -> str:
+    lines = [f"Wrote {printed['out']}: {printed['nodes']} nodes, {printed['edges']} edges, {len(printed['problems'])} problems"]
+    lines += [f"  {p.get('file', '')}: {p.get('problem') or p.get('reason') or p}" for p in printed["problems"]]
+    if "patch" in printed:
+        made = printed["patch"]
+        lines.append(f"Patch: {made['out'] or 'nothing to write'}; {made['adrs']} ADRs, {made['code_refs']} code_refs, {made['not_applied']} not applied")
+    return "\n".join(lines)
+
+
+def terminal_default(a: argparse.Namespace) -> None:
+    if a.cmd in TERMINAL_VIEW and a.format is None:
+        a.format = TERMINAL_VIEW[a.cmd] if sys.stdout.isatty() else "json"
+
+
 def run(a: argparse.Namespace) -> int:
+    terminal_default(a)
     check_outputs(a)
     if a.cmd == "serve":
         return serve(a)
@@ -363,7 +385,11 @@ def run(a: argparse.Namespace) -> int:
         sys.stdout.write(table)
         return 0
     if a.cmd == "demo":
-        return demo.run(Path(a.out), a.fixtures, approve=a.approve, yes=a.yes)[0]
+        if a.audit:
+            return demo.run(Path(a.out), a.fixtures, approve=a.approve, yes=a.yes)[0]
+        if a.approve is not None or a.yes or a.fixtures is not None:
+            raise ValueError("--approve, --yes and --fixtures go with --audit")
+        return demo.adr()
     if a.cmd == "propose":
         lock_text, siblings = inventory.load(Path(a.lockfile), root=a.root)
         report = json.loads(Path(a.report).read_text(encoding="utf-8"))
@@ -461,19 +487,30 @@ def run(a: argparse.Namespace) -> int:
             sys.stdout.write(text + "\n")
         return 0
     if a.cmd == "init":
+        chosen = a.out is not None
+        if not chosen:
+            a.out = os.path.join(a.repo_dir or ".", INIT_OUT)
+            if not a.force and os.path.lexists(a.out):
+                raise ValueError(f"{a.out} already exists; pass --force to replace it or --out to write elsewhere")
         readers, diff_file = init_readers(a), init_patch(a)
         snapshot = init.build(a.repo_dir or ".", a.repo, *readers, adr_dir=a.adr_dir, postmortem_dir=a.postmortem_dir,
                               suggest_refs=a.suggest_refs)
         made = patch.build(Path(os.path.abspath(a.repo_dir or ".")), snapshot) if diff_file is not None else None
         if made is not None and made.text:
             patch.write(diff_file, made)
-        Path(a.out).write_text(init.dump(snapshot), encoding="utf-8")
+        if chosen:
+            Path(a.out).write_text(init.dump(snapshot), encoding="utf-8")
+        else:
+            write_new(Path(a.out), init.dump(snapshot), a.force, "--out")
         meta = snapshot["meta"]
         printed = {"out": a.out, "nodes": meta["nodes"], "edges": meta["edges"], "problems": meta["problems"]}
         if made is not None:
             printed["patch"] = {"out": a.patch if made.text else None, "adrs": len(made.adrs), "code_refs": made.refs,
                                 "not_applied": len(made.skipped), "left_out": [{"file": f, "reason": r} for f, r in made.left_out]}
-        sys.stdout.write(init.dump(printed))
+        if a.format == "text":
+            print(init_text(printed))
+        else:
+            sys.stdout.write(init.dump(printed))
         return 0
     if a.cmd == "new-adr":
         path = madr.write(a.repo_dir, a.title, a.adr_dir, a.code_ref, a.rule, a.date, a.waiver)

@@ -1,5 +1,5 @@
 name: decisis check
-description: Comment the decisions a pull request touches, the review and import rules it breaks, and a path graph.
+description: Check a pull request against your ADRs, skip the ones a newer ADR supersedes, and comment the rules it breaks with a path graph.
 author: Vinculums
 branding:
   icon: git-pull-request

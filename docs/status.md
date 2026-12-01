@@ -65,7 +65,7 @@ Proven by the tests in `tests/` (run offline in CI on Python 3.11 and 3.12) and 
 - `commit` refuses a digest that does not match the plan as it stands, writes with `create_only`, and
   fails when a node, a property or an edge's type or direction does not come back.
 - A live run against a real Vinc space wrote and read back seven records with `create_only`, and a second
-  run with the same approval wrote nothing. That space is not public; `decisis demo --approve` is the
+  run with the same approval wrote nothing. That space is not public; `decisis demo --audit --approve` is the
   reproducible version.
 
 Future work, not built:
