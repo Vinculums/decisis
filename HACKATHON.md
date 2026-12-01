@@ -12,7 +12,7 @@ Run the offline demo (synthetic data, no account, no network):
 
 ```bash
 pip install decisis
-decisis demo --approve d761d1c8a44d62e2
+decisis demo --audit --approve d761d1c8a44d62e2
 ```
 
 Committed artifacts in [`demo/`](demo/):
