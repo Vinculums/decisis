@@ -12,9 +12,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/Vinculums/decisis/blob/main/LICENSE)
 [![Built on Relate](https://img.shields.io/badge/built%20on-Relate-6E40C9.svg)](https://github.com/relatedb/relate)
 
-![decisis demo: a dependency audit on synthetic data, from the decision to the advisory it breaks](https://raw.githubusercontent.com/Vinculums/decisis/main/docs/media/demo.gif)
-
-**[Watch the decisis explainer video (1:56)](https://drive.google.com/file/d/14JvwIcmERP63fM_bOJMgUvgFd0jyUDn8/view?usp=sharing)**
+![decisis check: checking changed files against team decisions, with file and line violations and exit 1](https://raw.githubusercontent.com/Vinculums/decisis/main/docs/media/demo.gif)
 
 decisis (from *stare decisis*, "stand by what was decided") checks a change against the decisions your
 team already made. It joins those decisions with your code paths, a lockfile and OSV advisories in a
@@ -199,7 +197,7 @@ jobs:
           fail-on-violation: false
 ```
 
-It is on the Marketplace as [decisis check](https://github.com/marketplace/actions/decisis-check). The decisions come from the pull request's base commit, so editing a decision file does not change the pull request's own verdict; guard the workflow and the decision files with CODEOWNERS and make the check required. The comment's footer holds one factual line, for example `Checked with decisis 0.5.6 (0 LLM calls · deterministic graph check · pull request reviews from api.github.com · digest: …)`, that says what the run fetched and gives a digest of the result; `signature: false` leaves it out, as `--no-signature` does for `check` and `audit` with `--format html`. [Inputs, permissions, fork handling and the trust model](https://github.com/Vinculums/decisis/blob/main/docs/action.md).
+It is on the Marketplace as [decisis check](https://github.com/marketplace/actions/decisis-check). The decisions come from the pull request's base commit, so editing a decision file does not change the pull request's own verdict; guard the workflow and the decision files with CODEOWNERS and make the check required. The comment's footer holds one factual line, for example `Checked with decisis 0.5.7 (0 LLM calls · deterministic graph check · pull request reviews from api.github.com · digest: …)`, that says what the run fetched and gives a digest of the result; `signature: false` leaves it out, as `--no-signature` does for `check` and `audit` with `--format html`. [Inputs, permissions, fork handling and the trust model](https://github.com/Vinculums/decisis/blob/main/docs/action.md).
 
 ## AI agents: skill and MCP
 
@@ -216,12 +214,16 @@ The same server runs from Cursor, Windsurf, VS Code with GitHub Copilot and the 
 Code: [the config file and snippet for each tool](https://github.com/Vinculums/decisis/blob/main/docs/mcp.md#set-up-your-tool).
 [A worked example](https://github.com/Vinculums/decisis/blob/main/examples/bookshop/README.md) runs `init`, `check`,
 `audit` and the MCP tools on a small application, with every output committed.
+For a real open-source repository with `docs/adr/`, see the standalone HTML report from running
+`decisis init --suggest-refs` and `decisis check --format html` on
+[`thomvaill/log4brains`](https://github.com/thomvaill/log4brains) (`17e3202`):
+[`docs/reports/log4brains-check.html`](https://github.com/Vinculums/decisis/blob/main/docs/reports/log4brains-check.html).
 
 ## Commands
 
 | Command | Needs | What it does |
 |---|---|---|
-| `demo` | nothing | the whole procedure on synthetic data, against an in-process fake Vinc |
+| `demo` | nothing | the whole procedure on synthetic data, offline |
 | `init --out <file>` | nothing; with `--github`, the network for api.github.com | a snapshot from the repository's ADRs, CODEOWNERS and postmortems, and its merged pull requests; with `--suggest-refs`, code refs from the paths each ADR names, and with `--patch FILE` a diff that states them in the ADRs |
 | `new-adr "<title>" [--code-ref <path>]... [--rule <json>]` | nothing | writes the next-numbered MADR file with `status: proposed`, after checking the rule as `audit` and `check` read it; never overwrites |
 | `impact <snapshot> <code path>...` | nothing | the decisions and records that govern a file or directory |
@@ -292,16 +294,6 @@ except where the two read a record or a workspace differently.
 
 [What is tested, and what is not built yet](https://github.com/Vinculums/decisis/blob/main/docs/status.md).
 
-## Connect Vinc (optional)
-
-`checkout` exports a snapshot from a [Vinc](https://vincs.io) space, and `commit` writes an approved write
-set back:
-
-```
-VINC_API_KEY=<read-only key> VINC_SPACE=<space id> decisis checkout <seed id> ... --out snapshot.json
-VINC_API_KEY=<full key> decisis commit plan.json --approve <digest>
-```
-
 ## Development
 
 ```
@@ -323,7 +315,7 @@ down; the `test` workflow runs it. Put the reason for a change in the commit mes
 ## Name and history
 
 The project was called vinc-relate until 2026-11-24. The `vinc-relate` command and the `vinc_relate`
-import name were removed in 0.2.0. decisis is an entry for the Relate by Neo4j hackathon, "Context, Connected".
+import name were removed in 0.2.0. Optional snapshot sync (`checkout` and `commit`) connects to [Vinc](https://vincs.io).
 
 ## License
 

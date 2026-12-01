@@ -4,10 +4,10 @@
  "steps": [
   {
    "step": 1,
-   "title": "Vinc knowledge",
+   "title": "Decision graph",
    "lines": [
-    "A synthetic Vinc space (demo-space) holds 9 nodes and 6 edges: decisions, concepts and records",
-    "for an app, a billing service and a design system. An in-process fake Vinc serves it; no account, no network."
+    "A synthetic decision store (demo-space) holds 9 nodes and 6 edges: decisions, concepts and records",
+    "for an app, a billing service and a design system. An in-process store serves it; no account, no network."
    ],
    "data": {
     "space": "demo-space",
@@ -35,7 +35,7 @@
     "  concept:demo-app  (Demo app)",
     "  decision:dependencies-are-pinned-by-a-lockfile  (Dependencies are pinned by a lockfile)",
     "  decision:no-high-advisories-in-shipped-dependencies  (No high advisories in shipped dependencies)",
-    "Billing, design and CI knowledge stays in Vinc."
+    "Billing, design and CI knowledge stays in the decision store."
    ],
    "data": {
     "seeds": [
@@ -52,11 +52,11 @@
   },
   {
    "step": 4,
-   "title": "Relate graph: Vinc knowledge joined with external data",
+   "title": "Relate graph: decisions joined with external data",
    "lines": [
     "A private Relate file in a fresh 0700 directory under tmpfs; reasoning opens it read only.",
-    "Loaded 14 nodes and 15 edges: 3 Vinc nodes, 1 repository and 5 packages from the lockfile,",
-    "5 OSV advisories (cache fetched 2026-11-17T11:20:41Z) and 1 code_ref link from the repository to Vinc."
+    "Loaded 14 nodes and 15 edges: 3 decision-graph nodes, 1 repository and 5 packages from the lockfile,",
+    "5 OSV advisories (cache fetched 2026-11-17T11:20:41Z) and 1 code_ref link from the repository to the decision graph."
    ],
    "data": {
     "loaded": {
@@ -72,7 +72,7 @@
    "step": 5,
    "title": "Multi-hop path: from a decision to an advisory",
    "lines": [
-    "5 hops across Vinc knowledge, the lockfile and OSV:",
+    "5 hops across the decision graph, the lockfile and OSV:",
     "  decision:no-high-advisories-in-shipped-dependencies -ABOUT-> concept:demo-app <-DESCRIBED_BY- repo:Demo -DEPENDS_ON-> pkg:npm/report-kit@2.1.0 -DEPENDS_ON-> pkg:npm/lodash@4.17.15 -AFFECTED_BY-> adv:GHSA-r5fr-rjxr-66jc",
     "Findings: 7 package and advisory pairs; 7 affected, 0 not affected, 0 unresolved; 3 decision violations.",
     "  affected     HIGH     GHSA-r5fr-rjxr-66jc  lodash@4.17.21  (development only)",
@@ -150,11 +150,11 @@
    "step": 7,
    "title": "Commit, read-back and cleanup",
    "lines": [
-    "Wrote 7 records and 10 edges to the fake Vinc with create_only.",
+    "Wrote 7 records and 10 edges to the decision store with create_only.",
     "Read back: every node and edge matches.",
     "A new checkout of the records finds 10 of 10 edges with their type and direction.",
     "The space now holds 16 nodes and 16 edges.",
-    "Sample Relate database for judges: demo/sample.rl (88 KB, synthetic data only).",
+    "Sample Relate database: demo/sample.rl (88 KB, synthetic data only).",
     "Operational sandbox deleted: yes."
    ],
    "data": {
@@ -382,9 +382,9 @@
   "digest": "d761d1c8a44d62e2"
  },
  "timestamps": {
-  "started_at": "2026-11-28T13:10:05Z",
-  "checked_out_at": "2026-11-28T13:10:05Z",
-  "read_back_at": "2026-11-28T13:10:05Z",
-  "finished_at": "2026-11-28T13:10:05Z"
+  "started_at": "2026-12-01T10:26:35Z",
+  "checked_out_at": "2026-12-01T10:26:35Z",
+  "read_back_at": "2026-12-01T10:26:35Z",
+  "finished_at": "2026-12-01T10:26:35Z"
  }
 }

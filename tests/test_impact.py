@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from decisis import check
 from decisis import checkout as co
 from decisis import cli, impact
 from decisis.queries import load as query
@@ -195,3 +196,41 @@ def test_every_edge_type_a_checkout_keeps_has_a_stated_governance_rule():
     stated = {c.type for c in impact.CARRIES} | set(impact.NOT_CARRIED)
     assert co.EDGE_TYPES <= stated
     assert all(c.why for c in impact.CARRIES) and all(impact.NOT_CARRIED.values())
+
+
+@pytest.mark.parametrize("ref_path,path,want", [
+    ("src/ui/**", "src/ui/view.py", "glob"),
+    ("src/ui/**", "src/ui/nested/view.py", "glob"),
+    ("src/ui/*.py", "src/ui/view.py", "glob"),
+    ("src/ui/*.py", "src/ui/nested/view.py", None),
+    ("src/ui/**", "src/db/models.py", None),
+    ("src/ui/**", "src/ui", "under"),
+    ("src/ui/**", "src/ui/**", "exact"),
+    ("*.py", "src/ui/view.py", "glob"),
+    ("export.py", "src/ui/export.py", None),
+    ("[invalid", "a", None),
+])
+def test_match_kind_supports_glob_patterns(ref_path, path, want):
+    assert impact.match_kind(ref_path, path) == want
+
+
+def test_impact_and_check_agree_on_glob_code_ref(tmp_path):
+    repo_dir = tmp_path / "repo"
+    (repo_dir / "src" / "ui").mkdir(parents=True)
+    (repo_dir / "src" / "db").mkdir(parents=True)
+    (repo_dir / "src" / "db" / "models.py").write_text("X = 1\n", encoding="utf-8")
+    (repo_dir / "src" / "ui" / "view.py").write_text("from src.db import models\n", encoding="utf-8")
+    g = co.Subgraph(
+        [{"id": "decision:ui-no-db", "kind": "decision", "title": "UI does not import DB",
+          "props": {"code_ref": "src/ui/**",
+                    "rule": {"imports_forbidden": {"from": ["src/ui/**"], "to": ["src/db/**"]}}}}],
+        [], {},
+    )
+    sb = tmp_path / "sb"
+    sb.mkdir()
+    imp = one(impact.run(g, ["src/ui/view.py"], root=sb))
+    assert [x["id"] for x in imp] == ["decision:ui-no-db"]
+    assert imp[0]["code_ref"] == [{"ref": "src/ui/**", "match": "glob"}]
+    checked = check.run(g, ["src/ui/view.py"], repo_dir, sandbox_root=sb)
+    assert [d["decision"] for d in checked["governing"]] == ["decision:ui-no-db"]
+    assert len(checked["violations"]) == 1

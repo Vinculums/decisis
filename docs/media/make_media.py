@@ -1,5 +1,6 @@
 import re
 import sys
+import tomllib
 from importlib import metadata
 from pathlib import Path
 
@@ -83,7 +84,7 @@ def social(out: Path):
     ly = 520
     leg = font(SANS, 20)
     lx = bx
-    for color, name in ((VINC, "decision graph (Vinc or a JSON snapshot)"), (LOCK, "npm lockfile"), (OSV, "OSV advisories")):
+    for color, name in ((VINC, "decision graph (JSON snapshot)"), (LOCK, "npm lockfile"), (OSV, "OSV advisories")):
         d.rounded_rectangle((lx, ly - 9, lx + 18, ly + 9), radius=4, fill=color)
         d.text((lx + 28, ly), name, font=leg, fill=MUTED, anchor="lm")
         lx += 28 + d.textlength(name, font=leg) + 40
@@ -97,21 +98,27 @@ def social(out: Path):
 
 def color_of(line: str):
     s = line.strip()
-    if re.match(r"^\d\. ", line):
-        return BLUE, True
     if line.startswith("$ "):
         return GREEN, True
+    if line.startswith("violations:") or line == "1":
+        return OSV, True
+    if "review_required:" in line or "imports_forbidden:" in line:
+        return (LOCK, False) if "cannot be judged" in line else (OSV, False)
+    if line.startswith("cannot be judged:"):
+        return LOCK, True
+    if line.startswith("governing decisions:") or line.startswith("rules that cover"):
+        return BLUE, True
+    if line.startswith("superseded,"):
+        return MUTED, True
+    if s.startswith("decision:"):
+        return VINC, False
+    if re.match(r"^\d\. ", line):
+        return BLUE, True
     if "violates" in line:
         return OSV, False
-    if s.startswith("affected") and "MODERATE" in s:
-        return LOCK, False
-    if s.startswith("affected"):
-        return TEXT, False
     if " -ABOUT-> " in line:
         return VINC, False
-    if s.startswith("Waiting for a person") or s.startswith("Operational sandbox deleted"):
-        return GREEN, False
-    return TEXT if line.startswith("   ") or not line.startswith(" ") else MUTED, False
+    return TEXT if not line.startswith(" ") else MUTED, False
 
 
 def wrap(line: str, cols: int) -> list[str]:
@@ -129,13 +136,15 @@ def wrap(line: str, cols: int) -> list[str]:
 
 
 def install_line(root: str = "decisis") -> str:
+    pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
+    local_version = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["version"] if pyproject.is_file() else None
     seen, todo = {}, [root]
     while todo:
         dist = metadata.distribution(todo.pop())
         name = dist.metadata["Name"]
         if name.lower() in {k.lower() for k in seen}:
             continue
-        seen[name] = dist.version
+        seen[name] = local_version if name.lower() == root.lower() and local_version else dist.version
         for req in dist.requires or []:
             if "extra ==" in req:
                 continue
@@ -152,18 +161,12 @@ def terminal(demo_text: Path, out: Path):
     W = int(cols * cw + pad * 2)
     H = rows * lh + pad * 2 + bar
     raw = demo_text.read_text(encoding="utf-8").splitlines()
-    keep = []
-    for line in raw:
-        if line.startswith("Transcript:"):
-            line = "Transcript: demo-out/transcript.json; expected findings: demo-out/expected_findings.json"
-        keep.append(line)
     lines, styles = [], []
-    for line in keep:
+    for line in raw:
         parts = wrap(line, cols)
         style = color_of(line)
         lines += parts
         styles += [style] * len(parts)
-    style_of = dict()
 
     def frame(shown: list[str], cursor: str | None = None) -> Image.Image:
         im = Image.new("RGB", (W, H), BG)
@@ -171,7 +174,7 @@ def terminal(demo_text: Path, out: Path):
         d.rectangle((0, 0, W, bar), fill=PANEL)
         for i, c in enumerate(((255, 95, 86), (255, 189, 46), (39, 201, 63))):
             d.ellipse((16 + i * 22, 11, 28 + i * 22, 23), fill=c)
-        d.text((W / 2, bar / 2), "decisis demo", font=font(SANS, 14), fill=MUTED, anchor="mm")
+        d.text((W / 2, bar / 2), "decisis check", font=font(SANS, 14), fill=MUTED, anchor="mm")
         view = shown[-rows:]
         vstyles = shown_styles[-rows:]
         for r, line in enumerate(view):
@@ -186,36 +189,41 @@ def terminal(demo_text: Path, out: Path):
     frames, durations = [], []
     shown_styles = []
     prompt = "$ "
-    typed = ["$ pip install decisis", "$ decisis demo"]
+    check_cmd = "$ decisis check decisions.json --changed src/shop/ui/view.py src/payments/charge.py --reviewers @bob --format text"
+    typed = ["$ pip install decisis", check_cmd]
     shown = []
+
     def add(line, style=None):
         shown.append(line)
         shown_styles.append(style)
 
-    for cmd in typed:
-        for k in range(len(prompt), len(cmd) + 1, 3):
-            shown_styles.append(None)
-            frames.append(frame(shown + [cmd[:k]], cursor="on"))
-            shown_styles.pop()
-            durations.append(70)
-        add(cmd)
+    def type_cmd(cmd: str):
+        for part in wrap(cmd, cols):
+            for k in range(len(prompt) if part.startswith(prompt) else 2, len(part) + 1, 4):
+                shown_styles.append((GREEN, True))
+                frames.append(frame(shown + [part[:k]], cursor="on"))
+                shown_styles.pop()
+                durations.append(55)
+            add(part, (GREEN, True))
         frames.append(frame(shown, cursor="on"))
-        durations.append(500)
+        durations.append(450)
+
+    for cmd in typed:
+        type_cmd(cmd)
         if cmd.endswith("pip install decisis"):
-            add(install_line())
+            for part in wrap(install_line(), cols):
+                add(part, (MUTED, False))
             add("")
             frames.append(frame(shown))
-            durations.append(900)
-    pending = 0
+            durations.append(850)
     for line, style in zip(lines, styles):
         add(line, style)
-        pending += 1
-        is_head = bool(re.match(r"^\d\. ", line))
-        is_path = " -ABOUT-> " in line or "-AFFECTED_BY->" in line
-        if is_head or is_path or pending >= 3 or line == "":
-            frames.append(frame(shown))
-            durations.append(1000 if is_head else (1800 if is_path else 260))
-            pending = 0
+        is_head = line.startswith(("governing decisions:", "violations:", "cannot be judged:"))
+        frames.append(frame(shown))
+        durations.append(900 if is_head else 260)
+    add("")
+    type_cmd("$ echo $?")
+    add("1", (OSV, True))
     frames.append(frame(shown))
     durations.append(5000)
 

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check: 2 changed file(s)</title>
+<style>
+:root{color-scheme:light dark;--bg:#ffffff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--card:#f6f8fa;--bad:#b91c1c;--badbg:#fdecec;--accent:#1d4ed8;--warn:#a16207}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--card:#151b23;--bad:#f87171;--badbg:#2d1214;--accent:#7aa2ff;--warn:#facc15}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:60rem;margin:0 auto;padding:1rem}
+h1{font-size:1.4rem;overflow-wrap:anywhere}
+h2{font-size:1.1rem;margin-top:1.5rem;overflow-wrap:anywhere}
+code{font:0.9em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:0.2rem 0.8rem;margin:0.5rem 0}
+dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}
+ul.items{list-style:none;padding:0}
+.item{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0.75rem;margin:0.75rem 0}
+.item.violated{border-color:var(--bad);background:var(--badbg)}
+.item.waived{border-style:dashed;border-color:var(--warn)}
+.badge{font-size:0.8em;border:1px solid var(--line);border-radius:4px;padding:0 0.3rem;color:var(--muted)}
+.badge.bad{border-color:var(--bad);color:var(--bad);font-weight:600}
+.badge.waived{border-color:var(--warn);color:var(--warn)}
+.title{font-weight:600}
+.steps{padding-left:1.4rem}
+.rel{color:var(--accent);font-size:0.85em}
+.evidence,.none{color:var(--muted)}
+.chain{overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{border-top:1px solid var(--line);padding:0.3rem;text-align:left;vertical-align:top}
+tr.violated td{color:var(--bad);font-weight:600}
+tr.waived td{color:var(--warn)}
+a{color:var(--accent);overflow-wrap:anywhere}
+pre{background:var(--card);border:1px solid var(--line);padding:0.5rem;overflow-x:auto}
+</style>
+</head>
+<body>
+<main>
+<h1>Check: 2 changed file(s)</h1>
+<dl><dt>changed files</dt><dd>2</dd><dt>base</dt><dd>not given</dd><dt>reviewers</dt><dd>none given</dd><dt>loaded</dt><dd>11 nodes, 0 edges</dd><dt>violations</dt><dd>0</dd><dt>cannot be judged</dt><dd>0</dd></dl>
+<section><h2>Violations</h2><p class="none">none</p></section>
+<section><h2>Cannot be judged</h2><p class="none">none</p></section>
+<section><h2>Governing decisions</h2><ul><li><code>decision:log4brains-docs-adr-20210113-distribute-log4brains-as-a-global-npm-package</code> Distribute Log4brains as a global NPM package (<code>package.json</code>)</li></ul></section>
+<section><h2>Superseded, not judged</h2><ul><li><code>decision:log4brains-docs-adr-20240926-transition-to-simplified-git-flow</code> Transition to Simplified Git Flow (<code>CONTRIBUTING.md</code>) superseded by <code>decision:log4brains-docs-adr-20241217-switch-back-to-github-flow</code></li></ul></section>
+<section><h2>Imports read</h2><p class="none">none</p></section>
+<details><summary>Mermaid source</summary><pre>```mermaid
+flowchart LR
+  n0[&quot;CONTRIBUTING.md&quot;]
+  n1[&quot;decision:log4brains-docs-adr-20240926-transition-to-simplified-git-flow&lt;br/&gt;Transition to Simplified Git Flow&lt;br/&gt;superseded&quot;]
+  n2[&quot;decision:log4brains-docs-adr-20241217-switch-back-to-github-flow&quot;]
+  n3[&quot;package.json&quot;]
+  n4[&quot;decision:log4brains-docs-adr-20210113-distribute-log4brains-as-a-global-npm-package&lt;br/&gt;Distribute Log4brains as a global NPM package&quot;]
+  n1 --&gt;|&quot;code_ref exact&quot;| n0
+  n2 --&gt;|&quot;SUPERSEDES&quot;| n1
+  n4 --&gt;|&quot;code_ref exact&quot;| n3
+  classDef code fill:#f3f4f6,stroke:#4b5563,color:#111827
+  classDef decision fill:#dbeafe,stroke:#1d4ed8,color:#0b1b3f
+  classDef superseded fill:#f3f4f6,stroke:#9ca3af,stroke-dasharray:4 3,color:#4b5563
+  class n0,n3 code
+  class n2,n4 decision
+  class n1 superseded
+```
+</pre></details>
+<footer class="signature" style="margin-top:1.5rem;color:var(--muted);font-size:0.9em;overflow-wrap:anywhere">Checked locally with <a class="tool" href="https://github.com/Vinculums/decisis" rel="noopener noreferrer">decisis 0.1.1</a> (0 LLM calls · deterministic graph check · digest: <code>17d010e7a0ba</code>)</footer>
+</main>
+</body>
+</html>

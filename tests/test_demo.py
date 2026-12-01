@@ -45,7 +45,7 @@ def test_the_approved_demo_finds_what_the_expected_findings_say_and_commits_them
     assert last["receipt"]["verified"] and sorted(last["receipt"]["written"]) == sorted(want["records"])
     assert last["edges_after_checkout"] == len(want["edges"])
     assert [s["title"].split(":")[0] for s in transcript["steps"]] == [
-        "Vinc knowledge", "The task", "Checkout", "Relate graph", "Multi-hop path", "Checker and approval", "Commit, read-back and cleanup"]
+        "Decision graph", "The task", "Checkout", "Relate graph", "Multi-hop path", "Checker and approval", "Commit, read-back and cleanup"]
 
 
 def test_the_multi_hop_path_runs_from_a_violated_decision_through_the_lockfile_to_an_advisory():

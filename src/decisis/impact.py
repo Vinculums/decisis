@@ -4,7 +4,7 @@ import datetime
 import re
 from dataclasses import dataclass
 
-from . import cycles, rules
+from . import codeowners, cycles, rules
 from .queries import load as query
 from .sandbox import Limits, LoadMismatch, Subgraph, loaded
 
@@ -73,6 +73,10 @@ def refs_of(node: dict) -> list[str]:
     return out
 
 
+def is_glob(pattern: str) -> bool:
+    return "*" in pattern or "?" in pattern
+
+
 def match_kind(ref_path: str, path: str) -> str | None:
     if ref_path == path:
         return "exact"
@@ -80,6 +84,12 @@ def match_kind(ref_path: str, path: str) -> str | None:
         return "under"
     if path.startswith(ref_path + "/"):
         return "encloses"
+    if is_glob(ref_path):
+        try:
+            if rules.glob_regex(ref_path).fullmatch(path):
+                return "glob"
+        except codeowners.Unsupported:
+            return None
     return None
 
 
@@ -181,10 +191,13 @@ def run(graph: Subgraph, paths: list[str], hops: int = 3, repo: str | None = Non
     day = day or rules.today()
     replaced = superseded_by(graph)
     closed = closed_by(graph, day, replaced)
+    glob_nodes = [(n["id"], [cp for cp in n["props"].get("code_paths", ()) if is_glob(cp)]) for n in prepared.nodes]
+    glob_nodes = [(nid, globs) for nid, globs in glob_nodes if globs]
     build = lambda: Subgraph(prepared.nodes, governance_edges(prepared), prepared.meta)
     with loaded(boxes, ("impact", repo), build, root, limits, keep_graph=keep_graph, force=force_graph) as (box, counts, _):
         for raw, p in wanted:
-            rows = [from_anchor(r) for r in box.query(cypher, {"path": p, "dir": p + "/", "kinds": GOVERNING})]
+            glob_anchors = [nid for nid, globs in glob_nodes if any(match_kind(g, p) == "glob" for g in globs)]
+            rows = [from_anchor(r) for r in box.query(cypher, {"path": p, "dir": p + "/", "kinds": GOVERNING, "glob_anchors": glob_anchors})]
             results.append(split_superseded({"path": raw, "matched_as": p}, collect(rows, prepared, p, repo), replaced, closed))
     dated = any(valid_until(n) for n in graph.nodes if n["kind"] == "decision")
     return {"loaded": counts, "hops": hops, "repo": repo, **({"today": day.isoformat()} if dated else {}),

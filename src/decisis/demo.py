@@ -89,9 +89,9 @@ def run(out: Path, fixtures: Path | None = None, approve: str | None = None, yes
     space = co.load((fixtures / "demo" / "vinc_space.json").read_text(encoding="utf-8"))
     fake = FakeVinc(space, name=SPACE)
     before = fake.counts()
-    demo.step("Vinc knowledge", [
-        f"A synthetic Vinc space ({SPACE}) holds {before['nodes']} nodes and {before['edges']} edges: decisions, concepts and records",
-        "for an app, a billing service and a design system. An in-process fake Vinc serves it; no account, no network.",
+    demo.step("Decision graph", [
+        f"A synthetic decision store ({SPACE}) holds {before['nodes']} nodes and {before['edges']} edges: decisions, concepts and records",
+        "for an app, a billing service and a design system. An in-process store serves it; no account, no network.",
     ], space=SPACE, **before)
 
     demo.step("The task: a dependency audit", [
@@ -104,7 +104,7 @@ def run(out: Path, fixtures: Path | None = None, approve: str | None = None, yes
     demo.step("Checkout: only task-relevant knowledge", [
         f"Seed {SEED}, depth 1: {len(vinc.nodes)} of {before['nodes']} nodes and {len(vinc.edges)} of {before['edges']} edges come out.",
         *[f"  {n['id']}  ({n['title']})" for n in vinc.nodes],
-        "Billing, design and CI knowledge stays in Vinc.",
+        "Billing, design and CI knowledge stays in the decision store.",
     ], seeds=[SEED], depth=1, nodes=[n["id"] for n in vinc.nodes], edges=len(vinc.edges))
 
     cache = external.read_osv_cache((fixtures / "audit" / "osv-cache.json").read_text(encoding="utf-8"))
@@ -115,11 +115,11 @@ def run(out: Path, fixtures: Path | None = None, approve: str | None = None, yes
     try:
         report = audit.analyze(box, graph, REPO, day=rules.today(today))
         m = graph.meta
-        demo.step("Relate graph: Vinc knowledge joined with external data", [
+        demo.step("Relate graph: decisions joined with external data", [
             "A private Relate file in a fresh 0700 directory under tmpfs; reasoning opens it read only.",
-            f"Loaded {report['loaded']['nodes']} nodes and {report['loaded']['edges']} edges: {len(vinc.nodes)} Vinc nodes, "
+            f"Loaded {report['loaded']['nodes']} nodes and {report['loaded']['edges']} edges: {len(vinc.nodes)} decision-graph nodes, "
             f"1 repository and {m['packages']} packages from the lockfile,",
-            f"{m['advisories']} OSV advisories (cache fetched {cache['fetched_at']}) and {m['governance_links']} code_ref link from the repository to Vinc.",
+            f"{m['advisories']} OSV advisories (cache fetched {cache['fetched_at']}) and {m['governance_links']} code_ref link from the repository to the decision graph.",
         ], loaded=report["loaded"], packages=m["packages"], advisories=m["advisories"], governance_links=m["governance_links"])
 
         hit = next((f for f in report["findings"] for p in f["policies"] if p["verdict"] == "violated"), report["findings"][0])
@@ -128,7 +128,7 @@ def run(out: Path, fixtures: Path | None = None, approve: str | None = None, yes
         path = {"from": rule, "to": hit["advisory"], "ids": rows[0]["ids"], "rels": rows[0]["rels"], "hops": len(rows[0]["rels"])}
         s = report["summary"]
         demo.step("Multi-hop path: from a decision to an advisory", [
-            f"{path['hops']} hops across Vinc knowledge, the lockfile and OSV:",
+            f"{path['hops']} hops across the decision graph, the lockfile and OSV:",
             "  " + _arrows(path["ids"], path["rels"], graph),
             f"Findings: {len(report['findings'])} package and advisory pairs; {s['affected']} affected, "
             f"{s['not_affected']} not affected, {s['unresolved']} unresolved; {report['violations']} decision violations.",
@@ -174,13 +174,13 @@ def run(out: Path, fixtures: Path | None = None, approve: str | None = None, yes
         stamps["read_back_at"] = again.meta.pop("extracted_at")
         want = {(e["from"], co.relation(e), e["to"]) for e in plan["edges"]}
         survived = len(want & {(e["source"], e["type"], e["target"]) for e in again.edges})
-        lines += [f"Wrote {len(receipt['written'])} records and {receipt['edges']} edges to the fake Vinc with create_only.",
+        lines += [f"Wrote {len(receipt['written'])} records and {receipt['edges']} edges to the decision store with create_only.",
                   f"Read back: {'every node and edge matches' if receipt['verified'] else 'MISMATCH ' + '; '.join(receipt['problems'])}.",
                   f"A new checkout of the records finds {survived} of {len(want)} edges with their type and direction.",
                   f"The space now holds {fake.counts()['nodes']} nodes and {fake.counts()['edges']} edges."]
     else:
-        lines.append("Nothing was written to Vinc.")
-    lines += [f"Sample Relate database for judges: {out.name}/{SAMPLE} ({sample_kb} KB, synthetic data only).",
+        lines.append("Nothing was written back.")
+    lines += [f"Sample Relate database: {out.name}/{SAMPLE} ({sample_kb} KB, synthetic data only).",
               f"Operational sandbox deleted: {'yes' if removed else 'NO'}."]
     demo.step("Commit, read-back and cleanup", lines, sandbox_removed=removed, sample=SAMPLE,
               receipt=receipt, edges_after_checkout=survived)
