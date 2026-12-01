@@ -180,7 +180,7 @@ def run(out: Path, fixtures: Path | None = None, approve: str | None = None, yes
                   f"The space now holds {fake.counts()['nodes']} nodes and {fake.counts()['edges']} edges."]
     else:
         lines.append("Nothing was written to Vinc.")
-    lines += [f"Sample Relate database for judges: {out.name}/{SAMPLE} ({sample_kb} KB, synthetic data only).",
+    lines += [f"Sample Relate database: {out.name}/{SAMPLE} ({sample_kb} KB, synthetic data only).",
               f"Operational sandbox deleted: {'yes' if removed else 'NO'}."]
     demo.step("Commit, read-back and cleanup", lines, sandbox_removed=removed, sample=SAMPLE,
               receipt=receipt, edges_after_checkout=survived)

@@ -14,8 +14,6 @@
 
 ![decisis demo: a dependency audit on synthetic data, from the decision to the advisory it breaks](https://raw.githubusercontent.com/Vinculums/decisis/main/docs/media/demo.gif)
 
-**[Watch the decisis explainer video (1:56)](https://drive.google.com/file/d/14JvwIcmERP63fM_bOJMgUvgFd0jyUDn8/view?usp=sharing)**
-
 decisis (from *stare decisis*, "stand by what was decided") checks a change against the decisions your
 team already made. It joins those decisions with your code paths, a lockfile and OSV advisories in a
 throwaway [Relate](https://github.com/relatedb/relate) graph, and shows the path from a decision to the
@@ -216,6 +214,10 @@ The same server runs from Cursor, Windsurf, VS Code with GitHub Copilot and the 
 Code: [the config file and snippet for each tool](https://github.com/Vinculums/decisis/blob/main/docs/mcp.md#set-up-your-tool).
 [A worked example](https://github.com/Vinculums/decisis/blob/main/examples/bookshop/README.md) runs `init`, `check`,
 `audit` and the MCP tools on a small application, with every output committed.
+For a real open-source repository with `docs/adr/`, see the standalone HTML report from running
+`decisis init --suggest-refs` and `decisis check --format html` on
+[`thomvaill/log4brains`](https://github.com/thomvaill/log4brains) (`17e3202`):
+[`docs/reports/log4brains-check.html`](https://github.com/Vinculums/decisis/blob/main/docs/reports/log4brains-check.html).
 
 ## Commands
 
@@ -292,16 +294,6 @@ except where the two read a record or a workspace differently.
 
 [What is tested, and what is not built yet](https://github.com/Vinculums/decisis/blob/main/docs/status.md).
 
-## Connect Vinc (optional)
-
-`checkout` exports a snapshot from a [Vinc](https://vincs.io) space, and `commit` writes an approved write
-set back:
-
-```
-VINC_API_KEY=<read-only key> VINC_SPACE=<space id> decisis checkout <seed id> ... --out snapshot.json
-VINC_API_KEY=<full key> decisis commit plan.json --approve <digest>
-```
-
 ## Development
 
 ```
@@ -323,7 +315,7 @@ down; the `test` workflow runs it. Put the reason for a change in the commit mes
 ## Name and history
 
 The project was called vinc-relate until 2026-11-24. The `vinc-relate` command and the `vinc_relate`
-import name were removed in 0.2.0. decisis is an entry for the Relate by Neo4j hackathon, "Context, Connected".
+import name were removed in 0.2.0. Optional snapshot sync (`checkout` and `commit`) connects to [Vinc](https://vincs.io).
 
 ## License
 
