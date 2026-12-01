@@ -4,7 +4,7 @@
 
 # decisis
 
-**Check work against the decisions your team already made, in a throwaway graph, offline.**
+**Check a change against your team's ADRs, offline, and stop enforcing the ones a newer decision superseded.**
 
 [![test](https://github.com/Vinculums/decisis/actions/workflows/test.yml/badge.svg)](https://github.com/Vinculums/decisis/actions/workflows/test.yml)
 [![PyPI](https://img.shields.io/pypi/v/decisis.svg)](https://pypi.org/project/decisis/)
@@ -12,7 +12,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/Vinculums/decisis/blob/main/LICENSE)
 [![Built on Relate](https://img.shields.io/badge/built%20on-Relate-6E40C9.svg)](https://github.com/relatedb/relate)
 
-![decisis check: checking changed files against team decisions, with file and line violations and exit 1](https://raw.githubusercontent.com/Vinculums/decisis/main/docs/media/demo.gif)
+![decisis demo: a change breaks an ADR with a file and line violation, then a newer ADR supersedes it and the same change passes](https://raw.githubusercontent.com/Vinculums/decisis/main/docs/media/demo.gif)
 
 decisis (from *stare decisis*, "stand by what was decided") checks a change against the decisions your
 team already made. It joins those decisions with your code paths, a lockfile and OSV advisories in a
@@ -21,6 +21,8 @@ thing that breaks it. Every finding carries that path and its sources.
 
 - **No account, no model, offline.** Decisions come from a JSON snapshot that `init` builds from your ADRs,
   CODEOWNERS, postmortems and pull requests.
+- **Retired decisions stay retired.** A superseded ADR is shown as superseded and no longer enforced, and a
+  waiver stops applying on its `expires` date, so agents and reviewers are held to the current decisions only.
 - **Nothing is written back** unless a person approves the exact write set by its digest.
 - **Not a linter or a full scanner.** `check` reads imports only, and `audit` reads the
   [15 inventory formats](https://github.com/Vinculums/decisis/blob/main/docs/data-model.md#inventories) listed below.

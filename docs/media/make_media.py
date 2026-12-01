@@ -100,8 +100,14 @@ def color_of(line: str):
     s = line.strip()
     if line.startswith("$ "):
         return GREEN, True
-    if line.startswith("violations:") or line == "1":
+    if line.startswith("violations:") or line == "1" or s.startswith("VIOLATION ") or s.endswith("check exits 1."):
         return OSV, True
+    if s.startswith("0 violations"):
+        return GREEN, True
+    if "no longer enforced" in s:
+        return MUTED, False
+    if s.startswith("supersedes:"):
+        return VINC, False
     if "review_required:" in line or "imports_forbidden:" in line:
         return (LOCK, False) if "cannot be judged" in line else (OSV, False)
     if line.startswith("cannot be judged:"):
@@ -152,7 +158,7 @@ def install_line(root: str = "decisis") -> str:
     return "Successfully installed " + " ".join(f"{n}-{v}" for n, v in sorted(seen.items()))
 
 
-def terminal(demo_text: Path, out: Path):
+def terminal(demo_text: Path, out: Path, cmd: str = "$ decisis demo", title: str = "decisis demo", exit_code: str | None = None):
     cols, rows = 104, 30
     f, fb = font(MONO, 15), font(MONO_BOLD, 15)
     cw = f.getlength("M")
@@ -174,7 +180,7 @@ def terminal(demo_text: Path, out: Path):
         d.rectangle((0, 0, W, bar), fill=PANEL)
         for i, c in enumerate(((255, 95, 86), (255, 189, 46), (39, 201, 63))):
             d.ellipse((16 + i * 22, 11, 28 + i * 22, 23), fill=c)
-        d.text((W / 2, bar / 2), "decisis check", font=font(SANS, 14), fill=MUTED, anchor="mm")
+        d.text((W / 2, bar / 2), title, font=font(SANS, 14), fill=MUTED, anchor="mm")
         view = shown[-rows:]
         vstyles = shown_styles[-rows:]
         for r, line in enumerate(view):
@@ -189,8 +195,7 @@ def terminal(demo_text: Path, out: Path):
     frames, durations = [], []
     shown_styles = []
     prompt = "$ "
-    check_cmd = "$ decisis check decisions.json --changed src/shop/ui/view.py src/payments/charge.py --reviewers @bob --format text"
-    typed = ["$ pip install decisis", check_cmd]
+    typed = ["$ pip install decisis", cmd]
     shown = []
 
     def add(line, style=None):
@@ -218,14 +223,15 @@ def terminal(demo_text: Path, out: Path):
             durations.append(850)
     for line, style in zip(lines, styles):
         add(line, style)
-        is_head = line.startswith(("governing decisions:", "violations:", "cannot be judged:"))
+        is_head = line.startswith(("governing decisions:", "violations:", "cannot be judged:")) or bool(re.match(r"^\d\. ", line)) or line.strip().endswith(("exits 1.", "exits 0."))
         frames.append(frame(shown))
         durations.append(900 if is_head else 260)
-    add("")
-    type_cmd("$ echo $?")
-    add("1", (OSV, True))
+    if exit_code is not None:
+        add("")
+        type_cmd("$ echo $?")
+        add(exit_code, (OSV if exit_code != "0" else GREEN, True))
     frames.append(frame(shown))
-    durations.append(5000)
+    durations.append(6000)
 
     palette_src = Image.new("RGB", (W, H * 3))
     for i, fr in enumerate((frames[len(frames) // 3], frames[2 * len(frames) // 3], frames[-1])):
