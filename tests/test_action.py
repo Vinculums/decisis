@@ -518,3 +518,9 @@ def test_a_symlink_loop_that_auto_finds_gets_a_section_and_the_comment_is_writte
     assert "Not audited" in shown and "symbolic link loop" in shown
     assert (tmp_path / "summary.md").read_text() == data["body"]
     assert int(outputs(tmp_path)["violations"]) == one
+
+
+def test_the_action_metadata_meets_the_marketplace_limits():
+    meta = yaml.safe_load((ROOT / "action.yml").read_text(encoding="utf-8"))
+    assert meta["name"] and len(meta["description"]) < 125
+    assert meta["branding"]["icon"] and meta["branding"]["color"]
