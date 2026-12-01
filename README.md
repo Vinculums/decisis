@@ -12,7 +12,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/Vinculums/decisis/blob/main/LICENSE)
 [![Built on Relate](https://img.shields.io/badge/built%20on-Relate-6E40C9.svg)](https://github.com/relatedb/relate)
 
-![decisis demo: a dependency audit on synthetic data, from the decision to the advisory it breaks](https://raw.githubusercontent.com/Vinculums/decisis/main/docs/media/demo.gif)
+![decisis check: checking changed files against team decisions, with file and line violations and exit 1](https://raw.githubusercontent.com/Vinculums/decisis/main/docs/media/demo.gif)
 
 decisis (from *stare decisis*, "stand by what was decided") checks a change against the decisions your
 team already made. It joins those decisions with your code paths, a lockfile and OSV advisories in a
@@ -223,7 +223,7 @@ For a real open-source repository with `docs/adr/`, see the standalone HTML repo
 
 | Command | Needs | What it does |
 |---|---|---|
-| `demo` | nothing | the whole procedure on synthetic data, against an in-process fake Vinc |
+| `demo` | nothing | the whole procedure on synthetic data, offline |
 | `init --out <file>` | nothing; with `--github`, the network for api.github.com | a snapshot from the repository's ADRs, CODEOWNERS and postmortems, and its merged pull requests; with `--suggest-refs`, code refs from the paths each ADR names, and with `--patch FILE` a diff that states them in the ADRs |
 | `new-adr "<title>" [--code-ref <path>]... [--rule <json>]` | nothing | writes the next-numbered MADR file with `status: proposed`, after checking the rule as `audit` and `check` read it; never overwrites |
 | `impact <snapshot> <code path>...` | nothing | the decisions and records that govern a file or directory |
