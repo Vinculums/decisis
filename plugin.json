@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "decisis",
+  "version": "0.6.1",
+  "description": "Check a change against your team's ADRs offline; superseded decisions are no longer enforced.",
+  "author": { "name": "Vinculums", "email": "support@vincs.io", "url": "https://vincs.io" },
+  "homepage": "https://github.com/Vinculums/decisis",
+  "repository": "https://github.com/Vinculums/decisis",
+  "license": "Apache-2.0",
+  "keywords": ["adr", "architecture-decision-records", "code-review", "mcp", "skills"]
+}
