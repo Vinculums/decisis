@@ -12,6 +12,8 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/Vinculums/decisis/blob/main/LICENSE)
 [![Built on Relate](https://img.shields.io/badge/built%20on-Relate-6E40C9.svg)](https://github.com/relatedb/relate)
 
+<!-- mcp-name: io.vincs/decisis -->
+
 ![decisis demo: a change breaks an ADR with a file and line violation, then a newer ADR supersedes it and the same change passes](https://raw.githubusercontent.com/Vinculums/decisis/main/docs/media/demo.gif)
 
 decisis (from *stare decisis*, "stand by what was decided") checks a change against the decisions your
