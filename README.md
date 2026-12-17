@@ -337,7 +337,7 @@ down; the `test` workflow runs it. Put the reason for a change in the commit mes
 ## Name and history
 
 The project was called vinc-relate until 2026-11-24. The `vinc-relate` command and the `vinc_relate`
-import name were removed in 0.2.0. Optional snapshot sync (`checkout` and `commit`) connects to [Vinc](https://vincs.io).
+import name were removed in 0.2.0. Optional snapshot sync (`checkout` and `commit`) connects to [Vinc](https://vincs.io): `decisis` is single-repository offline decision and advisory verification (Apache-2.0), whereas [Vinc](https://vincs.io) is a multi-agent two-layer ontology memory platform (Fair Source, FSL-1.1-ALv2).
 
 ## License
 
