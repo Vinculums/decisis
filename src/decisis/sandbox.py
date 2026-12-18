@@ -190,6 +190,22 @@ def apply_schema(con, graph: Subgraph) -> None:
         con.execute(stmt)
 
 
+def finalize_vault(stage: Path, graph: Subgraph) -> dict:
+    con = relate.connect(str(stage))
+    try:
+        nodes = con.execute("MATCH (n) RETURN count(n) AS c").single()
+        edges = con.execute("MATCH ()-[r]->() RETURN count(r) AS c").single()
+        got = {"nodes": dict(nodes)["c"] if nodes else 0, "edges": dict(edges)["c"] if edges else 0}
+        if got != {"nodes": len(graph.nodes), "edges": len(graph.edges)}:
+            raise LoadMismatch(f"the vault holds {got['nodes']} nodes and {got['edges']} edges, but the snapshot has "
+                               f"{len(graph.nodes)} nodes and {len(graph.edges)} edges; nothing was written")
+        if graph.nodes:
+            apply_schema(con, graph)
+    finally:
+        con.close()
+    return got
+
+
 def apply_fulltext(con) -> None:
     con.execute(f"CREATE FULLTEXT INDEX {FULLTEXT_INDEX} IF NOT EXISTS "
                 "FOR (n:Decision|Record|Concept) ON EACH [n.title, n.statement, n.summary, n.body, n.domain]")

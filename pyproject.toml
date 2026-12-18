@@ -41,7 +41,7 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 packages = [
-    "decisis", "decisis.inventory", "decisis.queries", "decisis.bench",
+    "decisis", "decisis._vault", "decisis.inventory", "decisis.queries", "decisis.bench",
     "decisis.fixtures", "decisis.fixtures.audit", "decisis.fixtures.compare", "decisis.fixtures.demo", "decisis.fixtures.impact",
     "decisis.fixtures.inventory", "decisis.fixtures.inventory.go",
 ]
@@ -57,6 +57,7 @@ markers = ["slow: runs for minutes; skipped unless DECISIS_SLOW=1 or -m slow sel
 
 [tool.setuptools.package-data]
 decisis = ["queries/*.cypher"]
+"decisis._vault" = ["LICENSE", "NOTICE"]
 "decisis.fixtures" = ["*.json"]
 "decisis.fixtures.audit" = ["*.json"]
 "decisis.fixtures.compare" = ["*.json"]

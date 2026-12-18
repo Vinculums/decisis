@@ -1,0 +1,21 @@
+Vinc Markdown vault codec
+Copyright 2026 weg-9000
+
+This directory is licensed under the Apache License, Version 2.0 (see LICENSE in this directory),
+not under the license of the rest of the repository.
+
+It contains software ported from Relate (https://github.com/relatedb/relate), licensed under the
+Apache License, Version 2.0, at commit 53431c3df282014dbbaf4b02eb9cbedb86013f1e. The Relate
+repository carries no NOTICE file at that commit. Each file states its origin in its __origin__
+value. The ported files were translated from Rust to Python and changed by Vinc:
+
+  name.py      from relate/relate-markdown/src/name.rs and lib.rs
+  link.py      from relate/relate-markdown/src/link.rs
+  yaml.py      from relate/relate-markdown/src/yaml.rs (the emitter; the reader is new code in
+               place of the saphyr-parser crate)
+  body.py      from relate/relate-markdown/src/body.rs
+  doc.py       from relate/relate-markdown/src/doc.rs
+  manifest.py  from relate/relate-storage/src/codec/markdown/manifest.rs (learned schema, body
+               lists, embeddings and file stats only)
+
+codec.py, legacy.py and __init__.py are original Vinc code under the same license.

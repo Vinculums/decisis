@@ -1,0 +1,18 @@
+{
+  "commit": "33948edfe4f855993923df21ad2a679ac930271a",
+  "files": {
+    "LICENSE": "ac87d12e27d69f09130a7b4178e48e995ab131e4b476aa188e58ffac7ed7fab3",
+    "NOTICE": "e559b11f016d0c8c5c5d75b9cbfd1b0c5579085281756bcccea188559b47b43a",
+    "__init__.py": "eb927443d74931ce8e75934da7717c4254c19b9c7fd68fd30b1a19a22f561c7a",
+    "body.py": "0385d1eb5db39643ae6c5fb0a3018fd706282308a7790dc9add4525ace784007",
+    "codec.py": "04588b48da6519153c41f40ca93f5872021e9548edadf200744fe1cc9067ab95",
+    "doc.py": "262290cf96d03d202e94ec7bb5d651dfa610089f071b7937cdde0abe75743c9a",
+    "legacy.py": "8783f284c898d6d7386d65a912afe19724ed51ee3caeba39056a73690092c898",
+    "link.py": "0477bc801f692f5ae697679048a9b45d099fd398eb4eb3d2f38dd3643f7e22dd",
+    "manifest.py": "46bf3bc6b473b1cbc2638c889d4a16bb407aefd968a6a9d1591cd3252d371f24",
+    "name.py": "c056bbe88b4eae355eb6aff07d452dccc5adddb37e875f91b223d8ff3d3dfa3f",
+    "notes.py": "51751dbc3567aa2c41e761ee56626b7d4fac187a7cc5e45fc3c0a4f161866c33",
+    "yaml.py": "92e0328fc2b70fab414bb781bd75db415b3d749ed358ca9d664b7fb57a6d6287"
+  },
+  "source": "store/vault"
+}
