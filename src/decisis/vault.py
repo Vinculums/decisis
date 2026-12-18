@@ -8,14 +8,15 @@ import shutil
 import uuid
 from pathlib import Path
 
-import relate
-
-from .sandbox import (RESERVED_PROPS, Limits, LoadMismatch, Subgraph, _Pending, _flat, _label, _runs, _sized, apply_schema, check_size,
-                      check_ids, prop_ids, unloadable)
+from ._vault import Manifest, VaultCodec
+from ._vault.manifest import Learned
+from .sandbox import (RESERVED_PROPS, Limits, LoadMismatch, Subgraph, _flat, _label, check_ids, check_size,
+                      finalize_vault, prop_ids, unloadable)
 
 SAFE = re.compile(r"[^A-Za-z0-9._-]+")
 MAX_NAME = 80
 MARKER = ".decisis-vault"
+MANIFEST_PATH = ".cypherlite/manifest.json"
 FILE_KEY = "decisis_file"
 NOTE_KEY = "decisis_note"
 OWN_KEYS = (FILE_KEY, NOTE_KEY)
@@ -113,42 +114,30 @@ def _rows(graph: Subgraph) -> dict[str, list[dict]]:
     return by_label
 
 
+def _encode(graph: Subgraph, by_label: dict[str, list[dict]]) -> tuple[dict[str, bytes], Manifest]:
+    nodes = [
+        {"id": row["id"], "type": label, "title": row["title"], "domain": row["domain"], **row["props"]}
+        for label, rows in sorted(by_label.items())
+        for row in rows
+    ]
+    edges = [
+        {"from": e["source"], "to": e["target"], "type": _label(e["type"]), "evidence": e.get("evidence") or ""}
+        for e in graph.edges
+    ]
+    manifest_in = Manifest(
+        learned=Learned(keys=dict.fromkeys(sorted(by_label), FILE_KEY)),
+        bodies={"default": [NOTE_KEY], "per_label": {}},
+    )
+    return VaultCodec().encode(nodes, edges, [], manifest_in=manifest_in, manifest_path=MANIFEST_PATH)
+
+
 def _write(graph: Subgraph, stage: Path, by_label: dict[str, list[dict]]) -> dict:
-    (stage / ".cypherlite").mkdir(parents=True)
-    manifest = {"codec": "markdown", "bodies": {"default": [NOTE_KEY], "per_label": {}},
-                "learned": {"keys": dict.fromkeys(sorted(by_label), FILE_KEY), "rel_types": [], "raw_files": [], "folded_keys": []}}
-    (stage / ".cypherlite" / "manifest.json").write_text(json.dumps(manifest) + "\n", encoding="utf-8")
-    con = relate.connect(str(stage))
-    try:
-        con.autocommit = False
-        pending = _Pending(con)
-        made: dict[str, list[int]] = {}
-        for label, rows in sorted(by_label.items()):
-            for batch, size in _sized(rows):
-                pending.add(size)
-                for r in con.execute(f"UNWIND $rows AS r CREATE (n:{label} {{id: r.id, title: r.title, domain: r.domain}}) "
-                                     "SET n += r.props RETURN n.id AS id, id(n) AS nid", {"rows": batch}).fetchall():
-                    if isinstance(r["id"], str):
-                        made.setdefault(r["id"], []).append(r["nid"])
-        seek = {i: n[0] for i, n in made.items() if len(n) == 1}
-        for rel in sorted({e["type"] for e in graph.edges}):
-            for by_id, rows in _runs([e for e in graph.edges if e["type"] == rel], seek):
-                match = "MATCH (a) WHERE id(a) = r.s MATCH (b) WHERE id(b) = r.t" if by_id else "MATCH (a {id: r.s}), (b {id: r.t})"
-                for batch, size in _sized(rows):
-                    pending.add(size)
-                    con.execute(f"UNWIND $rows AS r {match} CREATE (a)-[:{_label(rel)} {{evidence: r.evidence}}]->(b)", {"rows": batch})
-        con.commit()
-        con.autocommit = True
-        nodes = con.execute("MATCH (n) RETURN count(n) AS c").single()
-        edges = con.execute("MATCH ()-[r]->() RETURN count(r) AS c").single()
-        got = {"nodes": dict(nodes)["c"] if nodes else 0, "edges": dict(edges)["c"] if edges else 0}
-        if got != {"nodes": len(graph.nodes), "edges": len(graph.edges)}:
-            raise LoadMismatch(f"the vault holds {got['nodes']} nodes and {got['edges']} edges, but the snapshot has "
-                               f"{len(graph.nodes)} nodes and {len(graph.edges)} edges; nothing was written")
-        if graph.nodes:
-            apply_schema(con, graph)
-    finally:
-        con.close()
+    files, _ = _encode(graph, by_label)
+    for rel, data in files.items():
+        path = stage / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    got = finalize_vault(stage, graph)
     (stage / MARKER).write_text(json.dumps({"written_by": "decisis", "note": "decisis export-vault --force may replace this directory"})
                                 + "\n", encoding="utf-8")
     return got

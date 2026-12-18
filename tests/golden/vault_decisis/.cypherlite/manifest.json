@@ -1,0 +1,416 @@
+{
+  "codec": "markdown",
+  "checkpoint_lsn": 5,
+  "commit_ts": 5,
+  "value_encoding": 2,
+  "next_node_id": 9,
+  "next_rel_id": 7,
+  "indexes": [
+    {
+      "name": "uniq_Concept_id",
+      "labels": [
+        "Concept"
+      ],
+      "properties": [
+        "id#RANGE#uniq_Concept_id"
+      ],
+      "type": "RANGE",
+      "index_config": {},
+      "entity_type": "NODE"
+    },
+    {
+      "name": "uniq_Decision_id",
+      "labels": [
+        "Decision"
+      ],
+      "properties": [
+        "id#RANGE#uniq_Decision_id"
+      ],
+      "type": "RANGE",
+      "index_config": {},
+      "entity_type": "NODE"
+    },
+    {
+      "name": "uniq_Record_id",
+      "labels": [
+        "Record"
+      ],
+      "properties": [
+        "id#RANGE#uniq_Record_id"
+      ],
+      "type": "RANGE",
+      "index_config": {},
+      "entity_type": "NODE"
+    }
+  ],
+  "constraints": [
+    {
+      "name": "constraint_34ae1930",
+      "label": "Decision",
+      "properties": [
+        "id"
+      ],
+      "type": "propertyType",
+      "property_type": "STRING",
+      "entity_type": "NODE",
+      "enforced_label": null
+    },
+    {
+      "name": "constraint_610a0673",
+      "label": "Decision",
+      "properties": [
+        "id"
+      ],
+      "type": "exists",
+      "property_type": null,
+      "entity_type": "NODE",
+      "enforced_label": null
+    },
+    {
+      "name": "constraint_63245a68",
+      "label": "Record",
+      "properties": [
+        "id"
+      ],
+      "type": "propertyType",
+      "property_type": "STRING",
+      "entity_type": "NODE",
+      "enforced_label": null
+    },
+    {
+      "name": "constraint_688b46ff",
+      "label": "Record",
+      "properties": [
+        "id"
+      ],
+      "type": "exists",
+      "property_type": null,
+      "entity_type": "NODE",
+      "enforced_label": null
+    },
+    {
+      "name": "constraint_9d97739c",
+      "label": "Concept",
+      "properties": [
+        "id"
+      ],
+      "type": "propertyType",
+      "property_type": "STRING",
+      "entity_type": "NODE",
+      "enforced_label": null
+    },
+    {
+      "name": "constraint_f9429814",
+      "label": "Concept",
+      "properties": [
+        "id"
+      ],
+      "type": "exists",
+      "property_type": null,
+      "entity_type": "NODE",
+      "enforced_label": null
+    },
+    {
+      "name": "uniq_Concept_id",
+      "label": "Concept",
+      "properties": [
+        "id"
+      ],
+      "type": "unique",
+      "property_type": null,
+      "entity_type": "NODE",
+      "enforced_label": null
+    },
+    {
+      "name": "uniq_Decision_id",
+      "label": "Decision",
+      "properties": [
+        "id"
+      ],
+      "type": "unique",
+      "property_type": null,
+      "entity_type": "NODE",
+      "enforced_label": null
+    },
+    {
+      "name": "uniq_Record_id",
+      "label": "Record",
+      "properties": [
+        "id"
+      ],
+      "type": "unique",
+      "property_type": null,
+      "entity_type": "NODE",
+      "enforced_label": null
+    }
+  ],
+  "graph_type": "(:`Concept` => {`id` :: STRING NOT NULL}), (:`Decision` => {`id` :: STRING NOT NULL}), (:`Record` => {`id` :: STRING NOT NULL})",
+  "theater": {
+    "databases": {
+      "neo4j": [
+        25,
+        false
+      ],
+      "system": [
+        25,
+        false
+      ],
+      "system_ontologies": [
+        25,
+        false
+      ]
+    },
+    "index_details": {
+      "uniq_Concept_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Concept"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
+      },
+      "uniq_Decision_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Decision"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
+      },
+      "uniq_Record_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Record"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
+      }
+    },
+    "index_options": {
+      "uniq_Concept_id": {},
+      "uniq_Decision_id": {},
+      "uniq_Record_id": {}
+    },
+    "graph_types": {},
+    "current_graph_type": {
+      "node_types": [
+        {
+          "alias": null,
+          "identifying_label": "Concept",
+          "implied_labels": [],
+          "properties": [
+            {
+              "name": "id",
+              "value_type": {
+                "Predefined": {
+                  "kind": "String",
+                  "not_null": true
+                }
+              },
+              "default_value": null,
+              "inline_constraint": null
+            }
+          ]
+        },
+        {
+          "alias": null,
+          "identifying_label": "Decision",
+          "implied_labels": [],
+          "properties": [
+            {
+              "name": "id",
+              "value_type": {
+                "Predefined": {
+                  "kind": "String",
+                  "not_null": true
+                }
+              },
+              "default_value": null,
+              "inline_constraint": null
+            }
+          ]
+        },
+        {
+          "alias": null,
+          "identifying_label": "Record",
+          "implied_labels": [],
+          "properties": [
+            {
+              "name": "id",
+              "value_type": {
+                "Predefined": {
+                  "kind": "String",
+                  "not_null": true
+                }
+              },
+              "default_value": null,
+              "inline_constraint": null
+            }
+          ]
+        }
+      ],
+      "edge_types": [],
+      "constraints": [],
+      "drop_constraint_names": []
+    },
+    "derived_constraints": {
+      "constraint_34ae1930": {
+        "name": "constraint_34ae1930",
+        "label": "Decision",
+        "properties": [
+          "id"
+        ],
+        "type": "propertyType",
+        "property_type": "STRING",
+        "entity_type": "NODE",
+        "enforced_label": null
+      },
+      "constraint_610a0673": {
+        "name": "constraint_610a0673",
+        "label": "Decision",
+        "properties": [
+          "id"
+        ],
+        "type": "exists",
+        "property_type": null,
+        "entity_type": "NODE",
+        "enforced_label": null
+      },
+      "constraint_63245a68": {
+        "name": "constraint_63245a68",
+        "label": "Record",
+        "properties": [
+          "id"
+        ],
+        "type": "propertyType",
+        "property_type": "STRING",
+        "entity_type": "NODE",
+        "enforced_label": null
+      },
+      "constraint_688b46ff": {
+        "name": "constraint_688b46ff",
+        "label": "Record",
+        "properties": [
+          "id"
+        ],
+        "type": "exists",
+        "property_type": null,
+        "entity_type": "NODE",
+        "enforced_label": null
+      },
+      "constraint_9d97739c": {
+        "name": "constraint_9d97739c",
+        "label": "Concept",
+        "properties": [
+          "id"
+        ],
+        "type": "propertyType",
+        "property_type": "STRING",
+        "entity_type": "NODE",
+        "enforced_label": null
+      },
+      "constraint_f9429814": {
+        "name": "constraint_f9429814",
+        "label": "Concept",
+        "properties": [
+          "id"
+        ],
+        "type": "exists",
+        "property_type": null,
+        "entity_type": "NODE",
+        "enforced_label": null
+      }
+    }
+  },
+  "read_only": false,
+  "learned": {
+    "keys": {
+      "Concept": "decisis_file",
+      "Decision": "decisis_file",
+      "Record": "decisis_file"
+    },
+    "rel_types": [
+      "ABOUT",
+      "RELATED_TO",
+      "SUPERSEDES"
+    ],
+    "raw_files": [],
+    "folded_keys": []
+  },
+  "bodies": {
+    "default": [
+      "decisis_note"
+    ],
+    "per_label": {}
+  },
+  "embeddings": {},
+  "files": {
+    "Concept/payments.md": {
+      "len": 145,
+      "crc": 2795212520,
+      "mtime": 1796269830497297717
+    },
+    "Concept/shop-db.md": {
+      "len": 173,
+      "crc": 2914815721,
+      "mtime": 1796269830499297739
+    },
+    "Concept/shop-ui.md": {
+      "len": 173,
+      "crc": 2682559192,
+      "mtime": 1796269830502297772
+    },
+    "Decision/db-owns-its-schema.md": {
+      "len": 378,
+      "crc": 3286984907,
+      "mtime": 1796269830505297805
+    },
+    "Decision/payments-need-a-payments-review.md": {
+      "len": 596,
+      "crc": 4054914599,
+      "mtime": 1796269830511297871
+    },
+    "Decision/payments-reviewed-by-carol.md": {
+      "len": 392,
+      "crc": 571937551,
+      "mtime": 1796269830514297905
+    },
+    "Decision/ui-does-not-import-db.md": {
+      "len": 507,
+      "crc": 3120983185,
+      "mtime": 1796269830516297927
+    },
+    "Record/double-charge-incident.md": {
+      "len": 369,
+      "crc": 1809412770,
+      "mtime": 1796269830521297982
+    }
+  },
+  "node_ids": {
+    "Concept/payments": 3,
+    "Concept/shop-db": 2,
+    "Concept/shop-ui": 1,
+    "Decision/db-owns-its-schema": 5,
+    "Decision/payments-need-a-payments-review": 6,
+    "Decision/payments-reviewed-by-carol": 7,
+    "Decision/ui-does-not-import-db": 4,
+    "Record/double-charge-incident": 8
+  },
+  "rel_ids": {
+    "Decision/db-owns-its-schema\u0001ABOUT\u0001Concept/shop-db\u0001{\"evidence\":\"the schema lives in the database layer\"}": 2,
+    "Decision/payments-need-a-payments-review\u0001ABOUT\u0001Concept/payments\u0001{\"evidence\":\"the review rule covers payments\"}": 3,
+    "Decision/payments-need-a-payments-review\u0001SUPERSEDES\u0001Decision/payments-reviewed-by-carol\u0001{\"evidence\":\"the team replaced a single reviewer\"}": 6,
+    "Decision/payments-reviewed-by-carol\u0001ABOUT\u0001Concept/payments\u0001{\"evidence\":\"the old review rule covered payments\"}": 4,
+    "Decision/ui-does-not-import-db\u0001ABOUT\u0001Concept/shop-ui\u0001{\"evidence\":\"the boundary is drawn on the user interface\"}": 1,
+    "Record/double-charge-incident\u0001RELATED_TO\u0001Concept/payments\u0001{\"evidence\":\"the incident was in the charge path\"}": 5
+  }
+}
