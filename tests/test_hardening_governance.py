@@ -8,7 +8,7 @@ import pytest
 
 from test_audit import advisories, lock
 from test_check import judge_import
-from decisis import audit, check, cli, impact, imports
+from decisis import audit, check, cli, impact
 from decisis import checkout as co
 from decisis.sandbox import LoadMismatch, Subgraph
 

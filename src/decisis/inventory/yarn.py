@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import re
 import shlex
-from pathlib import Path
 
 from .. import semver
 from .js import ORPHAN, manifest_label, manifest_names, manifests, mapping, npm_package, requirements, split_spec, yaml_tree

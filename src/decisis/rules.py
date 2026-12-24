@@ -457,7 +457,6 @@ WAIVERS = "waivers"
 EXPIRING = "expiring_soon"
 WARN_DAYS = 14
 MAX_WARN_DAYS = 3650
-WAIVER_TEXT = ("reason", "approved_by")
 WAIVER_KEYS = ("reason", "expires", "approved_by", "package", "advisory", "path", "to", "rule")
 AUDIT_SUBJECTS = ("advisory", *PACKAGE_SUBJECTS)
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")

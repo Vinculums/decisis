@@ -7,7 +7,6 @@ import sys
 import zlib
 from pathlib import Path
 
-import pytest
 import relate
 
 from decisis import _vault, checkout as co, sandbox as sb, vault

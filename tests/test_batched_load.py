@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import pytest
-
 from decisis import sandbox as sb
 from decisis import vault
 from decisis.sandbox import Limits, sandbox

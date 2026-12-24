@@ -7,8 +7,6 @@ from pathlib import Path
 
 import pytest
 
-from test_audit import no_network
-
 from decisis import checkout as co
 from decisis import cli, compact, cypher, impact
 from decisis import sandbox as sb

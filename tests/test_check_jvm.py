@@ -28,11 +28,6 @@ def read(tmp_path: Path, files: dict[str, str], rel: str) -> list[tuple]:
     return [(i.line, i.specifier, i.resolution, i.target) for i in imports.read(write(tmp_path, files), rel)]
 
 
-def one(tmp_path: Path, files: dict[str, str], rel: str) -> imports.Import:
-    (found,) = imports.read(write(tmp_path, files), rel)
-    return found
-
-
 def check(capsys, *changed: str) -> tuple[int, dict]:
     capsys.readouterr()
     code = cli.main(["check", str(FIX / "vinc.json"), "--repo-dir", str(FIX / "repo"), "--changed", *changed])

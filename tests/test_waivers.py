@@ -10,7 +10,7 @@ import pytest
 
 from test_audit import advisories, lock, no_network
 from test_rules import LOCK, no_advisories, snapshot
-from decisis import action, audit, check, checker, cli, compact, compare, demo, init, madr, render, rules
+from decisis import action, audit, check, checker, cli, compare, demo, init, madr, render, rules
 from decisis import checkout as co
 from decisis import commit as wb
 
@@ -52,10 +52,6 @@ def checked(waivers: dict[str, object], day=TODAY, reviewers=("bob",)) -> dict:
 def advisory_verdicts(report: dict) -> dict[tuple[str, str], str]:
     return {(f["package"], f["advisory"]): p["verdict"] for f in report["findings"] for p in f["policies"]
             if p["decision"] == ADVISORY_RULE}
-
-
-def results(report: dict, key: str) -> set[tuple]:
-    return {(r["file"], r["line"], r["decision"], r.get("import")) for r in report[key]}
 
 
 def test_a_readable_waiver_carries_its_fields_and_what_it_covers():

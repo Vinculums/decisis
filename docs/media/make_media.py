@@ -14,7 +14,6 @@ MONO_BOLD = str(FONTS / "DejaVuSansMono-Bold.ttf")
 
 BG = (13, 17, 23)
 PANEL = (22, 27, 34)
-LINE = (48, 54, 61)
 TEXT = (230, 237, 243)
 MUTED = (139, 148, 158)
 VINC = (163, 113, 247)
@@ -56,7 +55,7 @@ def social(out: Path):
     total = len(nodes) * bw + (len(nodes) - 1) * gap
     bx = (W - total) // 2
     by = 352
-    kind_f, name_f, small_f, edge_f = font(SANS, 16), font(SANS_BOLD, 19), font(SANS, 17), font(MONO_BOLD, 12)
+    kind_f, edge_f = font(SANS, 16), font(MONO_BOLD, 12)
     for i, (kind, name, extra, color) in enumerate(nodes):
         x = bx + i * (bw + gap)
         d.rounded_rectangle((x, by, x + bw, by + bh), radius=14, fill=PANEL, outline=color, width=3)

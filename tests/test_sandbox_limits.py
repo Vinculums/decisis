@@ -14,7 +14,7 @@ import pytest
 from decisis import audit, cli
 from decisis import checkout as co
 from decisis import sandbox as sb
-from decisis.sandbox import Limits, QueryTimeout, Sandbox, Subgraph, TooLarge, sandbox
+from decisis.sandbox import Limits, QueryTimeout, Subgraph, TooLarge, sandbox
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "fixtures" / "vinc_subgraph.json"
