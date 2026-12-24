@@ -11,7 +11,6 @@ from decisis import cli, imports
 
 ROOT = Path(__file__).resolve().parents[1]
 FIX = ROOT / "fixtures" / "check-workspaces"
-RULE = {"from": ["**/ui/**"], "to": ["**/db/**"]}
 PAGE = "packages/ui/src/page.ts"
 
 

@@ -17,8 +17,6 @@ HEAD_TOKENS = 2000
 BOM = "\ufeff"
 JVM_SWEEP = re.compile(r"(?m)(?:^|;)[ \t]*import[ \t]+(?:static[ \t]+)?((?:`[^`\n]+`|[A-Za-z_$][\w$]*)"
                        r"(?:[ \t]*\.[ \t]*(?:`[^`\n]+`|[A-Za-z_$][\w$]*|\*))*)")
-FILE_ANNOTATION = re.compile(r"@file[ \t]*:[ \t]*(?:\[[^\]\n]{0,2000}\]|\w+(?:[ \t]*\([^)\n]{0,2000}\))?)")
-PACKAGE_LINE = re.compile(r"package[ \t]+([\w$.`]+)[ \t]*;?[ \t]*(?://.*)?$")
 FACADE = re.compile(r"@file[ \t]*:[ \t]*(?:\[[^\]]*?)?JvmName[ \t]*\([ \t]*\"([^\"\n]+)\"")
 KOTLIN_TOP = re.compile(
     r"(?m)^(?:(?:public|internal|private|expect|actual|data|sealed|enum|annotation|inline|value|abstract|open|const|suspend|operator|infix"
